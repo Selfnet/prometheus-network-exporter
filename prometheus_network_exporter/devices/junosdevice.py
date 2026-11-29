@@ -72,6 +72,7 @@ from prometheus_network_exporter.collectors.junos.pfe import (
     PFEExceptionCollector,
     PFEStatisticsCollector,
 )
+from prometheus_network_exporter.collectors.junos.poe import PoECollector
 from prometheus_network_exporter.collectors.junos.route import (
     RouteSummaryCollector,
     RouteTableCollector,
@@ -186,6 +187,7 @@ SIMPLE_COLLECTORS = {
     "neighbor_tables": (NeighborTableCollector,),
     "lacp": (LACPCollector,),
     "lldp": (LLDPCollector,),
+    "poe": (PoECollector,),
     "transceivers": (TransceiverCollector,),
     "interface_addresses": (InterfaceAddressCollector,),
     "vxlan": (VxlanCollector,),

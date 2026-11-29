@@ -53,6 +53,7 @@ class Configuration(object):
                         "logical_interfaces",
                         "lacp",
                         "lldp",
+                        "poe",
                         "transceivers",
                         "interface_addresses",
                         "vxlan",

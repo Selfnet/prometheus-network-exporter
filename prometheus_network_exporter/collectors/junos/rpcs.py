@@ -70,6 +70,8 @@ RPCS: Dict[str, Tuple[str, dict]] = {
     "interfaces_brief": ("get_interface_information", {}),
     "lacp": ("get_lacp_interface_information", {}),
     "lldp": ("get_lldp_neighbors_information", {}),
+    "poe_interfaces": cli("show poe interface"),
+    "poe_controller": cli("show poe controller"),
     "vxlan_remote_vteps": cli("show ethernet-switching vxlan-tunnel-end-point remote"),
     "mac_table_summary": cli("show ethernet-switching table summary"),
 }

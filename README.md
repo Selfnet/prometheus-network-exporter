@@ -251,6 +251,7 @@ into a fast and a slow scrape job (see `config/config.yml`, modules
 | `logical_interfaces` | `logical_interface_{received,transmitted}_{bytes,packets}_total` | `show interfaces lo0`/`irb` |
 | `lacp` | `lacp_member_mux_state`, `lacp_member_receive_state`, `lacp_member_distributing` | `show lacp interfaces` |
 | `lldp` | `lldp_neighbors`, `lldp_neighbor_info` | `show lldp neighbors` |
+| `poe` | `poe_interface_{enabled,delivering}`, `poe_interface_power_watts`, `poe_interface_power_limit_watts`, `poe_interface_info{class,priority}`, `poe_controller_{max_power,power,guard_band}_watts`, `poe_controller_info{management,status,lldp_priority}` | `show poe interface`, `show poe controller` |
 | `vxlan` | `vxlan_remote_vteps`, `vxlan_remote_vtep_vnis`, `mac_table` | `show ethernet-switching vxlan-tunnel-end-point remote`, `table summary` |
 
 The `optics` type now also exports `interface_optics_alarm{interface,alarm}`
