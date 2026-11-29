@@ -187,7 +187,9 @@ groups:
   - name: junos-links
     rules:
       - alert: JunosLinkCarrierTransitions
-        expr: increase(pyez_junos_interface_errors_total{counter="carrier_transitions"}[15m]) > 0
+        # Uplinks and servers only: an AP or colo port loses carrier with
+        # every reboot of the device behind it.
+        expr: increase(pyez_junos_interface_errors_total{counter="carrier_transitions",description=~"(Core|Server|Uplink).*"}[15m]) > 0
         labels:
           severity: warning
         annotations:

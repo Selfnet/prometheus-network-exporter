@@ -67,6 +67,9 @@ tests:
     input_series:
       - series: 'pyez_junos_interface_errors_total{instance="a",interface="et-0/0/26",description="Core: x",list="output",counter="carrier_transitions"}'
         values: '4 4 4 5 5 5'
+      # An access point port flaps with every AP reboot and stays quiet.
+      - series: 'pyez_junos_interface_errors_total{instance="a",interface="mge-0/0/47",description="WIFI-AP: y",list="output",counter="carrier_transitions"}'
+        values: '4 4 4 5 5 5'
     alert_rule_test:
       - eval_time: 2m
         alertname: JunosLinkCarrierTransitions
