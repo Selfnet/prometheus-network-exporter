@@ -1,0 +1,17 @@
+<rpc-reply xmlns:junos="http://xml.juniper.net/junos/22.4R0/junos">
+    <poe>
+        <controller-information>
+            <controller-number>0</controller-number>
+            <controller-maxpower>1260W</controller-maxpower>
+            <controller-power>9.50W</controller-power>
+            <controller-asterisk> </controller-asterisk>
+            <controller-guardband>0W</controller-guardband>
+            <controller-management>Class</controller-management>
+            <controller-status>BT_MODE</controller-status>
+            <controller-lldp-priority>Enabled</controller-lldp-priority>
+        </controller-information>
+    </poe>
+    <cli>
+        <banner>{master:0}</banner>
+    </cli>
+</rpc-reply>

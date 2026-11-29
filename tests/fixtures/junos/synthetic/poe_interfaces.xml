@@ -1,0 +1,62 @@
+<rpc-reply xmlns:junos="http://xml.juniper.net/junos/23.4R2/junos">
+    <poe>
+        <interface-information>
+            <interface-name>ge-0/0/0</interface-name>
+            <interface-enabled>Enabled</interface-enabled>
+            <interface-status>ON</interface-status>
+            <interface-fourpair-enabled>2P/AT</interface-fourpair-enabled>
+            <interface-power-limit>30.0W</interface-power-limit>
+            <interface-lldp-negotiation-power>  </interface-lldp-negotiation-power>
+            <interface-priority>Low</interface-priority>
+            <interface-lldp-negotiation-priority>  </interface-lldp-negotiation-priority>
+            <interface-power>4.3W</interface-power>
+            <interface-asterisk> </interface-asterisk>
+            <interface-class>4</interface-class>
+        </interface-information>
+        <interface-information>
+            <interface-name>ge-0/0/1</interface-name>
+            <interface-enabled>Enabled</interface-enabled>
+            <interface-status>OFF</interface-status>
+            <interface-fourpair-enabled>2P/AT</interface-fourpair-enabled>
+            <interface-power-limit>15.4W</interface-power-limit>
+            <interface-lldp-negotiation-power>  </interface-lldp-negotiation-power>
+            <interface-priority>Low</interface-priority>
+            <interface-lldp-negotiation-priority>  </interface-lldp-negotiation-priority>
+            <interface-power>0.0W</interface-power>
+            <interface-asterisk> </interface-asterisk>
+            <interface-class>not-applicable</interface-class>
+        </interface-information>
+        <interface-information>
+            <interface-name>mge-0/0/2</interface-name>
+            <interface-enabled>Disabled</interface-enabled>
+            <interface-status>Disabled</interface-status>
+            <interface-fourpair-enabled>SS/BT</interface-fourpair-enabled>
+            <interface-power-limit>0.0W</interface-power-limit>
+            <interface-lldp-negotiation-power>  </interface-lldp-negotiation-power>
+            <interface-priority>Low</interface-priority>
+            <interface-lldp-negotiation-priority>  </interface-lldp-negotiation-priority>
+            <interface-power>0.0W</interface-power>
+            <interface-asterisk> </interface-asterisk>
+            <interface-class>not-applicable</interface-class>
+        </interface-information>
+        <interface-information>
+            <interface-name>mge-0/0/3</interface-name>
+            <interface-enabled>Enabled</interface-enabled>
+            <interface-status>ON</interface-status>
+            <interface-fourpair-enabled>SS/BT</interface-fourpair-enabled>
+            <interface-power-limit>14.0W</interface-power-limit>
+            <interface-lldp-negotiation-power>(L)</interface-lldp-negotiation-power>
+            <interface-priority>High</interface-priority>
+            <interface-lldp-negotiation-priority>(L)</interface-lldp-negotiation-priority>
+            <interface-power>5.2W</interface-power>
+            <interface-asterisk> </interface-asterisk>
+            <interface-class>3/-</interface-class>
+        </interface-information>
+        <poe-error>
+            <poe-lldp-negotiation-value-interface/>
+        </poe-error>
+    </poe>
+    <cli>
+        <banner>{master:0}</banner>
+    </cli>
+</rpc-reply>

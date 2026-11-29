@@ -48,6 +48,7 @@ CONTROL_PLANE_TYPES = (
     "logical_interfaces",
     "lacp",
     "lldp",
+    "poe",
     "vxlan",
 )
 ALL_TYPES = ROUTING_TYPES + CONTROL_PLANE_TYPES
