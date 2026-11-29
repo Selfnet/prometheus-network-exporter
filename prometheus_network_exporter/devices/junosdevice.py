@@ -73,6 +73,7 @@ from prometheus_network_exporter.collectors.junos.pfe import (
     PFEStatisticsCollector,
 )
 from prometheus_network_exporter.collectors.junos.poe import PoECollector
+from prometheus_network_exporter.collectors.junos.port_filter import PortAllowlist
 from prometheus_network_exporter.collectors.junos.route import (
     RouteSummaryCollector,
     RouteTableCollector,
@@ -256,9 +257,10 @@ class IsolatedCollector:
     def collect(self):
         started = time.monotonic()
         try:
+            allowlist = self.device.port_allowlist
             for family in self.collector.collect():
                 if self._valid(family):
-                    yield family
+                    yield allowlist.apply(family, self.device) if allowlist else family
         except FATAL_ERRORS:
             raise
         except Exception as exception:  # noqa: B902 - isolation is the point
@@ -305,6 +307,8 @@ class JuniperNetworkDevice(basedevice.Device):
         self._rpc_denied: Dict[str, float] = {}
         super(JuniperNetworkDevice, self).__init__(hostname, device, **kwargs)
         self.optics_cache = OpticsCache(self.options.get("optics_interval_seconds", 300))
+        pattern = self.options.get("include_description")
+        self.port_allowlist: Optional[PortAllowlist] = PortAllowlist(pattern) if pattern else None
         self.register_collectors(self.types)
 
     # ------------------------------------------------------------------
@@ -464,6 +468,8 @@ class JuniperNetworkDevice(basedevice.Device):
         self.connect_duration = None
         self.aborted = None
         self.schema.reset()
+        if self.port_allowlist:
+            self.port_allowlist.reset()
 
     def end_scrape(self):
         """Drop the cached replies; a route table dump is not worth keeping."""
