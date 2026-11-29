@@ -86,6 +86,9 @@ class Configuration(object):
                         # Empty string: every interface the RPC returns.
                         Optional("extensive_description"): str,
                         Optional("logical_interfaces"): [str],
+                        # Regex on the port description: series with an
+                        # interface label only for matching ports.
+                        Optional("include_description"): str,
                         Optional("storage_mounts"): str,
                     },
                 }

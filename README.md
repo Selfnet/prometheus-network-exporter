@@ -273,8 +273,17 @@ An optional `junos` block in the module tunes these collectors:
     extensive_interfaces: "[ex][et]-*"       # interface pattern for show interfaces extensive
     extensive_description: "^(Core|Server)"  # regex on the description, "" for all
     logical_interfaces: [lo0, irb]
+    include_description: "^(Core|Uplink):"   # series with an interface label only for these ports
     storage_mounts: "^(/|(/\\.mount)?(/var|/tmp|/config)?)$"
 ```
+
+`include_description` keeps the ports of single customers out of Prometheus.
+With it set, every series with an `interface` label of every type in the
+module is exported only when the description of its physical port matches;
+a logical unit such as `ge-0/0/1.0` counts as its port, and ports without a
+description are left out. The descriptions come from one
+`show interfaces descriptions` per scrape. If that RPC fails, no per port
+series is exported at all.
 
 Scrape health for every module: `pyez_junos_netconf_connect_seconds`,
 `pyez_junos_collector_duration_seconds{collector}` and

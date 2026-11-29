@@ -1,0 +1,43 @@
+<rpc-reply xmlns:junos="http://xml.juniper.net/junos/23.4R2/junos">
+    <interface-information xmlns="http://xml.juniper.net/junos/23.4R2/junos-interface" junos:style="description">
+        <physical-interface>
+            <name>et-0/0/26</name>
+            <admin-status>up</admin-status>
+            <oper-status>up</oper-status>
+            <description>Core: core-1 (OSPFed)</description>
+        </physical-interface>
+        <physical-interface>
+            <name>xe-0/0/16</name>
+            <admin-status>up</admin-status>
+            <oper-status>up</oper-status>
+            <description>Member: room-1</description>
+        </physical-interface>
+        <physical-interface>
+            <name>ge-0/0/0</name>
+            <admin-status>up</admin-status>
+            <oper-status>up</oper-status>
+            <description>WIFI-AP: ap-1</description>
+        </physical-interface>
+        <physical-interface>
+            <name>ge-0/0/1</name>
+            <admin-status>up</admin-status>
+            <oper-status>down</oper-status>
+            <description>COLO: rack-1</description>
+        </physical-interface>
+        <physical-interface>
+            <name>mge-0/0/3</name>
+            <admin-status>up</admin-status>
+            <oper-status>up</oper-status>
+            <description>Member: room-2</description>
+        </physical-interface>
+        <logical-interface>
+            <name>mge-0/0/3.0</name>
+            <admin-status>up</admin-status>
+            <oper-status>up</oper-status>
+            <description>Core: misleading unit description</description>
+        </logical-interface>
+    </interface-information>
+    <cli>
+        <banner>{master:0}</banner>
+    </cli>
+</rpc-reply>
