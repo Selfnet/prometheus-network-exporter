@@ -416,6 +416,10 @@ class JuniperNetworkDevice(basedevice.Device):
             self._register(InterfaceCollector(self, ospf=ospf, optics=optics))
         elif "interface_specifics" in types:
             self._register(InterfaceCollector(self, access=True, ospf=ospf, optics=optics))
+            if "interface_errors" not in types:
+                self._register(
+                    InterfaceErrorCollector(self, interfaces=InterfaceCollector.interface_regex, description=None)
+                )
         if optics and "interface" not in types and "interface_specifics" not in types:
             # optics on its own, e.g. in a slow module next to a fast interface job
             self._register(StandaloneOpticsCollector(self))
