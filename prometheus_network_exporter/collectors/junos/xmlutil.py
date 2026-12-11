@@ -101,6 +101,32 @@ def all_text(element) -> str:
     return "\n".join(part for part in element.itertext())
 
 
+TEXT_ONLY_TAGS = {"rpc-reply", "output", "cli", "banner"}
+
+
+def not_running(reply) -> bool:
+    """True for a text-only reply such as ``BGP is not running``.
+
+    A protocol that is not configured answers with an ``<output>`` text
+    instead of its XML; that is no schema gap.
+    """
+    if any(isinstance(item.tag, str) and localname(item) not in TEXT_ONLY_TAGS for item in reply.iter()):
+        return False
+    return re.search(r"\bnot running\b", all_text(reply)) is not None
+
+
+def re_name(element) -> str:
+    """``node0`` for an element inside a chassis cluster reply, else ``""``.
+
+    A chassis cluster wraps each node's answer in a
+    ``multi-routing-engine-item`` carrying the node name in ``re-name``.
+    """
+    for ancestor in element.iterancestors():
+        if isinstance(ancestor.tag, str) and localname(ancestor) == "multi-routing-engine-item":
+            return label(text(ancestor, "re-name"))
+    return ""
+
+
 def numeric_leaves(element) -> Iterator[Tuple[str, float]]:
     """``(tag, value)`` for every direct child without children and with a numeric text."""
     for child in element:

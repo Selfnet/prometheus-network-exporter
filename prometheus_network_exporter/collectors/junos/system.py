@@ -27,6 +27,7 @@ from .xmlutil import (
     label,
     localname,
     number,
+    re_name,
     seconds,
     state_set,
     text,
@@ -102,7 +103,8 @@ class RoutingEngineCollector(Collector):
         if reply is None:
             return
         read = self.reader
-        labels = ["slot"]
+        # node tells the members of a chassis cluster apart; empty otherwise.
+        labels = ["node", "slot"]
         cpu = GaugeMetricFamily(
             f"{self.base_name}_cpu_ratio",
             "Routing engine CPU share per mode; window current is the last few "
@@ -127,7 +129,7 @@ class RoutingEngineCollector(Collector):
         )
         info = InfoMetricFamily(self.base_name, "Routing engine model, mastership and reboot reason", labels=labels)
         for engine in iter_items(reply, ("route-engine",)):
-            slot = [label(read.text(engine, "slot", required=False) or "0")]
+            slot = [re_name(engine), label(read.text(engine, "slot", required=False) or "0")]
             for mode, field in CPU_MODES:
                 for window, suffix in CPU_WINDOWS:
                     value = read.number(engine, field) if not suffix else number(text(engine, field + suffix))
@@ -275,7 +277,8 @@ class FPCCollector(Collector):
         if reply is None:
             return
         read = self.reader
-        labels = ["slot"]
+        # node tells the members of a chassis cluster apart; empty otherwise.
+        labels = ["node", "slot"]
         state = GaugeMetricFamily(
             f"{self.base_name}_state", "FPC state, 1 for the current one", labels=labels + ["state"]
         )
@@ -290,14 +293,17 @@ class FPCCollector(Collector):
         )
         temperature = GaugeMetricFamily(f"{self.base_name}_temperature_celsius", "FPC temperature", labels=labels)
         for fpc in iter_items(reply, ("fpc",)):
-            slot = [label(read.text(fpc, "slot"))]
+            slot = [re_name(fpc), label(read.text(fpc, "slot"))]
             current = read.text(fpc, "state")
             if not state_set(state, slot, current, FPC_STATES):
                 read.unexpected_state("state", current)
             if (current or "").lower() != "online":
                 continue
+            # SRX branch FPCs report no CPU at all; only a partial set is a gap.
+            reports_cpu = any(localname(child).startswith("cpu-") for child in fpc if isinstance(child.tag, str))
             for window, field in FPC_CPU_WINDOWS:
-                add(cpu, slot + [window], _ratio(read.number(fpc, field, required=window == "current")))
+                required = reports_cpu and window == "current"
+                add(cpu, slot + [window], _ratio(read.number(fpc, field, required=required)))
             add(interrupt, slot, _ratio(read.number(fpc, "cpu-interrupt", required=False)))
             for kind in ("heap", "buffer"):
                 add(
@@ -453,25 +459,22 @@ class UptimeCollector(Collector):
         )
         commit_info = InfoMetricFamily(f"{base}_last_commit", "User of the last configuration commit", labels=labels)
         for uptime in iter_items(reply, ("system-uptime-information",)):
-            parent = uptime.getparent()
-            re_name = ""
-            if parent is not None and localname(parent) == "multi-routing-engine-item":
-                re_name = label(text(parent, "re-name"))
-            add(clock, [re_name], read.seconds(uptime, "current-time/date-time"))
-            add(booted, [re_name], read.seconds(uptime, "system-booted-time/date-time"))
+            node = re_name(uptime)
+            add(clock, [node], read.seconds(uptime, "current-time/date-time"))
+            add(booted, [node], read.seconds(uptime, "system-booted-time/date-time"))
             add(
                 protocols,
-                [re_name],
+                [node],
                 read.seconds(uptime, "protocols-started-time/date-time", required=False),
             )
             add(
                 commit,
-                [re_name],
+                [node],
                 read.seconds(uptime, "last-configured-time/date-time", required=False),
             )
             user = text(uptime, "last-configured-time/user")
             if user is not None:
-                commit_info.add_metric([re_name], {"user": user})
+                commit_info.add_metric([node], {"user": user})
         yield from read.unique((clock, booted, protocols, commit, commit_info))
 
 
@@ -501,7 +504,7 @@ class StorageCollector(Collector):
 
 
 class NTPCollector(Collector):
-    """``show ntp status``; Junos renders it as ntpq text."""
+    """``show ntp status``: ntpq text up to Junos 22.3, ``<ntp-status>`` XML from 22.4."""
 
     name = "ntp"
 
@@ -528,21 +531,29 @@ class NTPCollector(Collector):
             yield from self.reader.unique((query_failed,))
             return
         query_failed.add_metric([], 0.0)
+        status = next(iter_items(reply, ("ntp-status",)), None)
+        if status is not None:
+            # Junos 22.4 and later (ntpd 4.2.8) answer with one element per
+            # ntpq variable instead of the ntpq text.
+            output = self.reader.text(status, "statusinfo") or ""
+            milliseconds = self.reader.number(status, "offset")
+            stratum_value = self.reader.number(status, "stratum")
+        else:
+            match = re.search(r"\boffset=\s*([-+\d.]+)", output)
+            milliseconds = number(match.group(1)) if match else None
+            if milliseconds is None:
+                self.reader.record("output:offset")
+            match = re.search(r"\bstratum=\s*(\d+)", output)
+            stratum_value = float(match.group(1)) if match else None
         if "sync_ntp" in output:
             synced.add_metric([], 1.0)
         elif re.search(r"sync_(unspec|alarm|local)|leap_alarm", output):
             synced.add_metric([], 0.0)
         else:
             self.reader.record("output:sync-state")
-        match = re.search(r"\boffset=\s*([-\d.]+)", output)
-        milliseconds = number(match.group(1)) if match else None
         if milliseconds is not None:
             offset.add_metric([], milliseconds / 1000.0)
-        else:
-            self.reader.record("output:offset")
-        match = re.search(r"\bstratum=\s*(\d+)", output)
-        if match:
-            stratum.add_metric([], float(match.group(1)))
+        add(stratum, [], stratum_value)
         yield from self.reader.unique((synced, offset, stratum, query_failed))
 
 

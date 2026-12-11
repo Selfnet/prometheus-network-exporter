@@ -10,6 +10,7 @@ EVPN-VXLAN overlay.
 from __future__ import annotations
 
 import collections
+import logging
 import re
 from typing import Iterable, Optional
 
@@ -32,6 +33,7 @@ from .xmlutil import (
     text,
 )
 
+LOGGER = logging.getLogger("network_exporter")
 DEFAULT_EXTENSIVE_INTERFACES = "[ex][et]-*"
 DEFAULT_EXTENSIVE_DESCRIPTION = r"^(Core|Server|Uplink)"
 DEFAULT_LOGICAL_INTERFACES = ("lo0", "irb")
@@ -94,6 +96,11 @@ class InterfaceErrorCollector(Collector):
             name = read.text(interface, "name")
             description = text(interface, "description") or ""
             if name is None or (self.description and not self.description.search(description)):
+                continue
+            # The name pattern also catches tunnels such as mt-0/0/0 (GRE),
+            # which have no error lists; only Ethernet ports are of interest.
+            link_type = text(interface, "link-level-type")
+            if link_type is not None and "ethernet" not in link_type.lower():
                 continue
             self._errors(errors, interface, [name, description])
             self._queues(queues, interface, [name, description])
@@ -279,8 +286,13 @@ class VxlanCollector(Collector):
         if reply is not None:
             per_vtep = self._remote_vteps(reply)
             if per_vtep is None:
-                # Unknown, not zero.
-                read.record("remote-vtep-address")
+                if re.search(r"vtep", all_text(reply), re.IGNORECASE):
+                    # A VTEP table that could not be read: unknown, not zero.
+                    read.record("remote-vtep-address")
+                else:
+                    # Nothing VTEP related at all (empty reply, VXLAN not
+                    # configured, command unknown on SRX): no VXLAN here.
+                    LOGGER.debug("%s: no VXLAN in reply %r", self.name, all_text(reply)[:200])
             else:
                 vteps.add_metric([], float(len(per_vtep)))
                 for vtep, count in sorted(per_vtep.items()):
