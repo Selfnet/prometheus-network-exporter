@@ -211,3 +211,28 @@ def test_mac_summary_xml_keeps_vlan_and_counter_names(tmp_path):
     assert value(found, "pyez_junos_mac_table", vlan="servers", field="mac_count") == 7
     assert value(found, "pyez_junos_mac_table", vlan="servers", field="learned_entries") == 6
     assert len(found["pyez_junos_mac_table"]) == 2
+
+
+@pytest.mark.parametrize("explicit", [False, True])
+def test_access_interface_errors(explicit, monkeypatch):
+    from unittest.mock import Mock
+
+    from prometheus_network_exporter.collectors.junos.interface import InterfaceCollector
+
+    types = ["interface_specifics"] + (["interface_errors"] if explicit else [])
+    device = make_device(SYNTHETIC, types=types)
+    monkeypatch.setattr(device, "get_interfaces", lambda **kwargs: {})
+    original = device.rpc_reply
+    rpc = Mock(side_effect=original)
+    monkeypatch.setattr(device, "rpc_reply", rpc)
+    found = samples(scrape(device))
+    assert (
+        value(found, "pyez_junos_interface_errors_total", interface="xe-0/0/16", list="mac", counter="input_crc_errors")
+        == 12
+    )
+    calls = [call for call in rpc.call_args_list if call.kwargs.get("extensive")]
+    assert len(calls) == 1
+    if not explicit:
+        assert calls[0].kwargs["interface_name"] == InterfaceCollector.interface_regex
+        # Access selection is by port, without the core description filter.
+        assert any(labels["interface"] == "xe-0/0/23" for labels, _ in found["pyez_junos_interface_errors_total"])
