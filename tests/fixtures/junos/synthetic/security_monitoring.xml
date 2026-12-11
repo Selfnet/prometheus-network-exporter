@@ -1,0 +1,17 @@
+<rpc-reply xmlns:junos="http://xml.juniper.net/junos/23.4R2/junos">
+    <performance-summary-information xmlns="http://xml.juniper.net/junos/23.4R0/junos-spu-mon">
+        <performance-summary-statistics>
+            <fpc-number>0</fpc-number>
+            <pic-number>0</pic-number>
+            <spu-cpu-utilization>25</spu-cpu-utilization>
+            <spu-memory-utilization>50</spu-memory-utilization>
+            <spu-current-flow-session>909</spu-current-flow-session>
+            <spu-max-flow-session>100000</spu-max-flow-session>
+            <spu-current-cp-session>N/A</spu-current-cp-session>
+            <spu-max-cp-session>N/A</spu-max-cp-session>
+        </performance-summary-statistics>
+    </performance-summary-information>
+    <cli>
+        <banner></banner>
+    </cli>
+</rpc-reply>

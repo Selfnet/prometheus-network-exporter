@@ -255,6 +255,10 @@ device it is empty.
 | `lldp` | `lldp_neighbors`, `lldp_neighbor_info` | `show lldp neighbors` |
 | `poe` | `poe_interface_{enabled,delivering}`, `poe_interface_power_watts`, `poe_interface_power_limit_watts`, `poe_interface_info{class,priority}`, `poe_controller_{max_power,power,guard_band}_watts`, `poe_controller_info{management,status,lldp_priority}` | `show poe interface`, `show poe controller` |
 | `vxlan` | `vxlan_remote_vteps`, `vxlan_remote_vtep_vnis`, `mac_table` | `show ethernet-switching vxlan-tunnel-end-point remote`, `table summary` |
+| `ipsec` | `ike_sa_up{gateway,remote_address}`, `ike_sa_lifetime_remaining_seconds`, `ike_sa_{packets,bytes}_total{direction}`, `ike_sa_info{nat_traversal,...}`, `ipsec_tunnel_up{vpn,interface}`, `ipsec_tunnel_info`, `ipsec_tunnel_{negotiations,deletions}_total`, `ipsec_tunnel_last_event_{info,timestamp_seconds,repeats}`, `ipsec_sa_lifetime_remaining_seconds`, `ipsec_sa_info{encryption,...}`, `ipsec_esp_{bytes,packets}_total{direction}`, `ipsec_errors_total{counter}` | `show security ike security-associations detail`, `show security ipsec security-associations detail`, `inactive-tunnels detail`, `statistics index <n>` per tunnel that is up |
+| `flow` | `flow_sessions_active`, `flow_sessions_max`, `flow_sessions{kind}`, `flow_sessions_failed_total`, `flow_packets_total{counter}`, `flow_fragments_total{counter}`, `spu_cpu_ratio`, `spu_memory_ratio`, `spu_flow_sessions`, `spu_flow_sessions_max` | `show security flow session summary`, `flow statistics`, `show security monitoring` |
+| `pppoe` | `pppoe_session_up`, `pppoe_session_uptime_seconds`, `pppoe_session_info{ac_name,...}`, `pppoe_active_sessions`, `pppoe_packets_total{packet,direction}`, `pppoe_errors_total{counter}` | `show pppoe interfaces extensive`, `show pppoe statistics` |
+| `ospf_neighbors` | `ospf_neighbor_*` and `ospf3_neighbor_*` as with `ospf_details`, without database, routes and statistics | `show ospf neighbor extensive` per instance in `ospf_instances` |
 
 The `optics` type now also exports `interface_optics_alarm{interface,alarm}`
 from the same RPC as the optic values, so the transceivers are not polled twice.
@@ -277,7 +281,19 @@ An optional `junos` block in the module tunes these collectors:
     logical_interfaces: [lo0, irb]
     include_description: "^(Core|Uplink):"   # series with an interface label only for these ports
     storage_mounts: "^(/|(/\\.mount)?(/var|/tmp|/config)?)$"
+    ospf_instances: [master, uplink]         # OSPF neighbours of these routing instances, default master
 ```
+
+The SRX types `ipsec`, `flow` and `pppoe` are meant for branch SRX in a
+hub and spoke VPN. A hub lists an IKE SA that is down as `ike_sa_up 0`, a
+spoke without an SA lists none; `ipsec_tunnel_up` covers both, since the
+inactive tunnels are listed as well. `ipsec_tunnel_negotiations_total`
+counts every rekey, so a flapping tunnel shows in `changes()` of
+`ipsec_tunnel_up`, not in the negotiations. `ipsec_sa_info{encryption="null"}`
+marks ESP without encryption. `flow_fragments_total{counter="tunnel_post"}`
+counts packets fragmented after encryption, a hint at a tunnel MTU that is
+too large. A device without PPPoE answers `pppoe subsystem not running`;
+that is no failed RPC, the type then exports nothing.
 
 `include_description` keeps the ports of single customers out of Prometheus.
 With it set, every series with an `interface` label of every type in the

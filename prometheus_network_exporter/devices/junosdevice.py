@@ -56,6 +56,8 @@ from prometheus_network_exporter.collectors.junos.ospf_route import (
 from prometheus_network_exporter.collectors.junos.ospf_statistics import (
     OSPFStatisticsCollector,
 )
+from prometheus_network_exporter.collectors.junos.flow import FlowCollector
+from prometheus_network_exporter.collectors.junos.ipsec import IPsecCollector
 from prometheus_network_exporter.collectors.junos.links import (
     DEFAULT_EXTENSIVE_DESCRIPTION,
     DEFAULT_EXTENSIVE_INTERFACES,
@@ -73,6 +75,7 @@ from prometheus_network_exporter.collectors.junos.pfe import (
     PFEStatisticsCollector,
 )
 from prometheus_network_exporter.collectors.junos.poe import PoECollector
+from prometheus_network_exporter.collectors.junos.pppoe import PPPoECollector
 from prometheus_network_exporter.collectors.junos.port_filter import PortAllowlist
 from prometheus_network_exporter.collectors.junos.route import (
     RouteSummaryCollector,
@@ -192,6 +195,9 @@ SIMPLE_COLLECTORS = {
     "transceivers": (TransceiverCollector,),
     "interface_addresses": (InterfaceAddressCollector,),
     "vxlan": (VxlanCollector,),
+    "ipsec": (IPsecCollector,),
+    "flow": (FlowCollector,),
+    "pppoe": (PPPoECollector,),
 }
 
 
@@ -319,6 +325,10 @@ class JuniperNetworkDevice(basedevice.Device):
         return list(self.options.get("tables", DEFAULT_ROUTE_TABLES))
 
     @property
+    def ospf_instances(self) -> list:
+        return list(self.options.get("ospf_instances", ["master"]))
+
+    @property
     def watch_prefixes(self) -> list:
         return list(self.options.get("watch", []))
 
@@ -420,6 +430,21 @@ class JuniperNetworkDevice(basedevice.Device):
             # optics on its own, e.g. in a slow module next to a fast interface job
             self._register(StandaloneOpticsCollector(self))
 
+    def _register_ospf_types(self, types: list):
+        details = "ospf_details" in types
+        if not details and "ospf_neighbors" not in types:
+            return
+        for protocol in OSPF_PROTOCOLS:
+            if details:
+                self._register(OSPFStatisticsCollector(self, protocol=protocol))
+            self._register(OSPFNeighborCollector(self, protocol, instances=self.ospf_instances))
+            if details:
+                # ospf_neighbors alone skips database, routes and statistics.
+                self._register(OSPFInterfaceCollector(self, protocol))
+                self._register(OSPFOverviewCollector(self, protocol))
+                self._register(OSPFDatabaseCollector(self, protocol))
+                self._register(OSPFRouteCollector(self, protocol, watch=self.watch_prefixes))
+
     def _register_protocol_types(self, types: list):
         if "environment" in types:
             self._register(EnvironmentCollector(self))
@@ -434,14 +459,7 @@ class JuniperNetworkDevice(basedevice.Device):
             self._register(BGPOverviewCollector(self))
         if "igmp" in types:
             self._register(IGMPCollector(self))
-        if "ospf_details" in types:
-            for protocol in OSPF_PROTOCOLS:
-                self._register(OSPFStatisticsCollector(self, protocol=protocol))
-                self._register(OSPFNeighborCollector(self, protocol))
-                self._register(OSPFInterfaceCollector(self, protocol))
-                self._register(OSPFOverviewCollector(self, protocol))
-                self._register(OSPFDatabaseCollector(self, protocol))
-                self._register(OSPFRouteCollector(self, protocol, watch=self.watch_prefixes))
+        self._register_ospf_types(types)
         if "routes" in types:
             self._register(RouteSummaryCollector(self))
             self._register(

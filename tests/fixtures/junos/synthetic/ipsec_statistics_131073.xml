@@ -1,0 +1,27 @@
+<rpc-reply xmlns:junos="http://xml.juniper.net/junos/23.4R2/junos">
+    <usp-ipsec-total-statistics-information>
+        <esp-statistics>
+            <esp-encrypted-bytes>500000</esp-encrypted-bytes>
+            <esp-decrypted-bytes>800000</esp-decrypted-bytes>
+            <esp-encrypted-packets>3000</esp-encrypted-packets>
+            <esp-decrypted-packets>6000</esp-decrypted-packets>
+        </esp-statistics>
+        <ah-statistics>
+            <ah-input-bytes>0</ah-input-bytes>
+            <ah-output-bytes>0</ah-output-bytes>
+            <ah-input-packets>0</ah-input-packets>
+            <ah-output-packets>0</ah-output-packets>
+        </ah-statistics>
+        <error-statistics>
+            <ah-authentication-failures>0</ah-authentication-failures>
+            <replay-errors>12</replay-errors>
+            <esp-authentication-failures>2</esp-authentication-failures>
+            <esp-decryption-failures>0</esp-decryption-failures>
+            <bad-headers>0</bad-headers>
+            <bad-trailers>0</bad-trailers>
+        </error-statistics>
+    </usp-ipsec-total-statistics-information>
+    <cli>
+        <banner></banner>
+    </cli>
+</rpc-reply>

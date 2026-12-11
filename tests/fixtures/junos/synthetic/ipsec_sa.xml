@@ -1,0 +1,92 @@
+<rpc-reply xmlns:junos="http://xml.juniper.net/junos/23.4R2/junos">
+    <ipsec-security-associations-information junos:style="detail">
+        <ipsec-security-associations-block>
+            <sa-block-state>up</sa-block-state>
+            <sa-tunnel-index>131073</sa-tunnel-index>
+            <sa-virtual-system>root</sa-virtual-system>
+            <sa-vpn-name>example-spoke-a</sa-vpn-name>
+            <sa-local-gateway>192.0.2.1</sa-local-gateway>
+            <sa-remote-gateway>198.51.100.10</sa-remote-gateway>
+            <sa-traffic-selector-name></sa-traffic-selector-name>
+            <sa-local-identity>ipv4_subnet(any:0,[0..7]=0.0.0.0/0)</sa-local-identity>
+            <sa-remote-identity>ipv4_subnet(any:0,[0..7]=0.0.0.0/0)</sa-remote-identity>
+            <sa-ike-version>IKEv2</sa-ike-version>
+            <sa-df-bit-policy-name>
+                <sa-df-bit>copy</sa-df-bit>
+                <sa-copy-outer-dscp>Disabled</sa-copy-outer-dscp>
+                <sa-policy-name></sa-policy-name>
+                <sa-bind-interface>st0.1</sa-bind-interface>
+            </sa-df-bit-policy-name>
+            <sa-dev-info>
+                <sa-port>4500</sa-port>
+                <sa-nego-num>500</sa-nego-num>
+                <sa-nego-fail>0</sa-nego-fail>
+                <sa-del-num>3</sa-del-num>
+                <sa-flag>0x600a29</sa-flag>
+            </sa-dev-info>
+            <multi-sa-info>
+                <multi-sa-cfg-sas>1</multi-sa-cfg-sas>
+                <multi-sa-nego-sas>1</multi-sa-nego-sas>
+            </multi-sa-info>
+            <sa-ha-link-encryption>
+            </sa-ha-link-encryption>
+            <sa-ipsec-tunnel-events>
+                <sa-tunnel-event-time>Mon Jan 05 2026 10:00:00 +0100</sa-tunnel-event-time>
+                <sa-tunnel-event>IPSec SA rekey successfully completed</sa-tunnel-event>
+                <sa-tunnel-event-num-times>10</sa-tunnel-event-num-times>
+                <sa-tunnel-event-time>Mon Jan 05 2026 09:00:00 +0100</sa-tunnel-event-time>
+                <sa-tunnel-event>IKE SA rekey successfully completed</sa-tunnel-event>
+                <sa-tunnel-event-num-times>9</sa-tunnel-event-num-times>
+            </sa-ipsec-tunnel-events>
+            <ipsec-security-associations>
+                <sa-direction>inbound</sa-direction>
+                <sa-tunnel-index>131073</sa-tunnel-index>
+                <sa-spi>0a1b2c3d</sa-spi>
+                <sa-aux-spi>0</sa-aux-spi>
+                <sa-remote-gateway>198.51.100.10</sa-remote-gateway>
+                <sa-port>4500</sa-port>
+                <sa-vpn-monitoring-state>-</sa-vpn-monitoring-state>
+                <sa-esp-encryption-algorithm>(null)</sa-esp-encryption-algorithm>
+                <sa-hmac-algorithm>sha256</sa-hmac-algorithm>
+                <sa-hard-lifetime>Expires in 3000 seconds</sa-hard-lifetime>
+                <sa-lifesize-remaining> Unlimited</sa-lifesize-remaining>
+                <sa-soft-lifetime>Expires in 2400 seconds</sa-soft-lifetime>
+                <sa-virtual-system>root</sa-virtual-system>
+                <sa-mode>Tunnel(0 0)</sa-mode>
+                <sa-type>dynamic</sa-type>
+                <sa-state>installed</sa-state>
+                <sa-protocol>ESP</sa-protocol>
+                <sa-authentication-algorithm>hmac-sha256-128</sa-authentication-algorithm>
+                <sa-encryption-algorithm>(null)</sa-encryption-algorithm>
+                <sa-anti-replay-service>counter-based enabled</sa-anti-replay-service>
+                <sa-replay-window-size>64</sa-replay-window-size>
+            </ipsec-security-associations>
+            <ipsec-security-associations>
+                <sa-direction>outbound</sa-direction>
+                <sa-tunnel-index>131073</sa-tunnel-index>
+                <sa-spi>4e5f6a7b</sa-spi>
+                <sa-aux-spi>0</sa-aux-spi>
+                <sa-remote-gateway>198.51.100.10</sa-remote-gateway>
+                <sa-port>4500</sa-port>
+                <sa-vpn-monitoring-state>-</sa-vpn-monitoring-state>
+                <sa-esp-encryption-algorithm>(null)</sa-esp-encryption-algorithm>
+                <sa-hmac-algorithm>sha256</sa-hmac-algorithm>
+                <sa-hard-lifetime>Expires in 3000 seconds</sa-hard-lifetime>
+                <sa-lifesize-remaining> Unlimited</sa-lifesize-remaining>
+                <sa-soft-lifetime>Expires in 2400 seconds</sa-soft-lifetime>
+                <sa-virtual-system>root</sa-virtual-system>
+                <sa-mode>Tunnel(0 0)</sa-mode>
+                <sa-type>dynamic</sa-type>
+                <sa-state>installed</sa-state>
+                <sa-protocol>ESP</sa-protocol>
+                <sa-authentication-algorithm>hmac-sha256-128</sa-authentication-algorithm>
+                <sa-encryption-algorithm>(null)</sa-encryption-algorithm>
+                <sa-anti-replay-service>counter-based enabled</sa-anti-replay-service>
+                <sa-replay-window-size>64</sa-replay-window-size>
+            </ipsec-security-associations>
+        </ipsec-security-associations-block>
+    </ipsec-security-associations-information>
+    <cli>
+        <banner></banner>
+    </cli>
+</rpc-reply>

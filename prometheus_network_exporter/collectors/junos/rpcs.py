@@ -13,7 +13,9 @@ parse as text.
 from __future__ import annotations
 
 import re
-from typing import Dict, Tuple
+from typing import Dict, Optional, Tuple
+
+from .xmlutil import RPC_DECORATOR_ARGS
 
 OSPF_PROTOCOLS = ("ospf", "ospf3")
 CLI_RPC = "cli"
@@ -23,8 +25,15 @@ CLI_RPC = "cli"
 FILTER_ARGS = ("interface", "interface_name")
 
 
-def cli(command: str) -> Tuple[str, dict]:
-    return (CLI_RPC, {"command": command, "format": "xml"})
+def cli(command: str, **decorator_args) -> Tuple[str, dict]:
+    return (CLI_RPC, {"command": command, "format": "xml", **decorator_args})
+
+
+# Junos answers a show command for a daemon the configuration does not need
+# with a warning instead of XML; PyEZ raises that as RpcError unless told to
+# ignore it. Such a device simply has nothing to report.
+NOT_RUNNING_WARNING = "subsystem not running"
+IPSEC_STATISTICS_COMMAND = "show security ipsec statistics index {}"
 
 
 RPCS: Dict[str, Tuple[str, dict]] = {
@@ -75,6 +84,15 @@ RPCS: Dict[str, Tuple[str, dict]] = {
     "poe_controller": cli("show poe controller"),
     "vxlan_remote_vteps": cli("show ethernet-switching vxlan-tunnel-end-point remote"),
     "mac_table_summary": cli("show ethernet-switching table summary"),
+    # SRX
+    "ike_sa": cli("show security ike security-associations detail"),
+    "ipsec_sa": cli("show security ipsec security-associations detail"),
+    "ipsec_inactive": cli("show security ipsec inactive-tunnels detail"),
+    "flow_session_summary": cli("show security flow session summary"),
+    "flow_statistics": cli("show security flow statistics"),
+    "security_monitoring": cli("show security monitoring"),
+    "pppoe_interfaces": cli("show pppoe interfaces extensive", ignore_warning=NOT_RUNNING_WARNING),
+    "pppoe_statistics": cli("show pppoe statistics", ignore_warning=NOT_RUNNING_WARNING),
 }
 for _protocol in OSPF_PROTOCOLS:
     RPCS[f"{_protocol}_neighbor"] = (
@@ -114,6 +132,22 @@ def logical_interface_args(name: str) -> dict:
     return {**LOGICAL_INTERFACE_ARGS, "interface_name": name}
 
 
+def ipsec_statistics_args(index: str) -> dict:
+    return cli(IPSEC_STATISTICS_COMMAND.format(index))[1]
+
+
+def ospf_neighbor_args(instance: Optional[str] = None) -> dict:
+    """Arguments of the neighbour RPC, for the default instance without ``instance``."""
+    args: Dict[str, object] = {"extensive": True}
+    if instance and instance not in DEFAULT_INSTANCES:
+        args["instance"] = instance
+    return args
+
+
+DEFAULT_INSTANCES = ("master", "default")
+_IPSEC_STATISTICS = re.compile(r"^show security ipsec statistics index (\d+)$")
+
+
 def _slug(value: str) -> str:
     return re.sub(r"[^A-Za-z0-9.]+", "_", value).strip("_")
 
@@ -124,6 +158,22 @@ def _is_logical_interface_call(rpc: str, args: dict) -> bool:
         and "interface_name" in args
         and {k: v for k, v in args.items() if k != "interface_name"} == LOGICAL_INTERFACE_ARGS
     )
+
+
+def _plain(args: dict) -> dict:
+    """The arguments that select what an RPC returns, without filters and PyEZ options."""
+    return {key: value for key, value in args.items() if key not in FILTER_ARGS and key not in RPC_DECORATOR_ARGS}
+
+
+def _named_by_argument(rpc: str, args: dict) -> Optional[str]:
+    """One name per routing instance or IPsec tunnel, so one failure blocks only that one."""
+    if rpc.endswith("_neighbor_information") and "instance" in args:
+        return "{}_neighbor_{}".format(rpc[len("get_") : -len("_neighbor_information")], _slug(args["instance"]))
+    if rpc == CLI_RPC:
+        match = _IPSEC_STATISTICS.match(args.get("command", ""))
+        if match:
+            return "ipsec_statistics_{}".format(match.group(1))
+    return None
 
 
 def fixture_name(rpc: str, args: dict) -> str:
@@ -139,9 +189,12 @@ def fixture_name(rpc: str, args: dict) -> str:
     if rpc == PIC_DETAIL_RPC and "fpc_slot" in args and "pic_slot" in args:
         # One name per PIC: a PIC that rejects the RPC must not block the others.
         return "transceiver_pic_{}_{}".format(_slug(str(args["fpc_slot"])), _slug(str(args["pic_slot"])))
-    plain = {key: value for key, value in args.items() if key not in FILTER_ARGS}
+    named = _named_by_argument(rpc, args)
+    if named:
+        return named
+    plain = _plain(args)
     for name, (spec_rpc, spec_args) in RPCS.items():
-        if spec_rpc == rpc and spec_args == plain:
+        if spec_rpc == rpc and _plain(spec_args) == plain:
             return name
     if rpc == CLI_RPC:
         return "cli_{}".format(_slug(args.get("command", "")))

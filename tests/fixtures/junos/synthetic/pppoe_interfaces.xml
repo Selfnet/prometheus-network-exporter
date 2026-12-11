@@ -1,0 +1,31 @@
+<rpc-reply xmlns:junos="http://xml.juniper.net/junos/23.4R2/junos">
+    <pppoe-interface-information xmlns="http://xml.juniper.net/junos/23.4R0/junos-pppoed" junos:style="extensive">
+        <pppoe-interface>
+            <interface-name>pp0.0</interface-name>
+            <interface-index>70</interface-index>
+            <state>Session up</state>
+            <session-id>1234</session-id>
+            <service-name>None</service-name>
+            <ac-name-config>None</ac-name-config>
+            <ac-name-session>example-bng</ac-name-session>
+            <remote-mac>00:00:5e:00:53:01</remote-mac>
+            <session-uptime>2d 03:04</session-uptime>
+            <auto-reconnect>120 seconds</auto-reconnect>
+            <idle-timeout>Never</idle-timeout>
+            <underlying-interface-name>ge-0/0/0.0</underlying-interface-name>
+            <underlying-interface-index>71</underlying-interface-index>
+            <ignore-eol-tag>Disable</ignore-eol-tag>
+            <ppp-max-payload-tag>1492</ppp-max-payload-tag>
+            <pppoe-counters>
+                <padi-sent>4</padi-sent>
+                <pado-received>7</pado-received>
+                <padr-sent>4</padr-sent>
+                <pads-received>4</pads-received>
+                <padt-sent>3</padt-sent>
+            </pppoe-counters>
+        </pppoe-interface>
+    </pppoe-interface-information>
+    <cli>
+        <banner></banner>
+    </cli>
+</rpc-reply>
