@@ -1,0 +1,22 @@
+<rpc-reply xmlns:junos="http://xml.juniper.net/junos/23.4R2/junos">
+    <security-flow-information xmlns="http://xml.juniper.net/junos/23.4R0/junos-flow">
+        <flow-session-information xmlns="http://xml.juniper.net/junos/23.4R0/junos-flow">
+            <flow-session-summary-information xmlns="http://xml.juniper.net/junos/23.4R0/junos-flow">
+                <active-unicast-sessions>900</active-unicast-sessions>
+                <active-multicast-sessions>4</active-multicast-sessions>
+                <active-services-offload-sessions>0</active-services-offload-sessions>
+                <failed-sessions>7</failed-sessions>
+                <active-drop-sessions>2</active-drop-sessions>
+                <active-sessions>910</active-sessions>
+                <active-session-valid>904</active-session-valid>
+                <active-session-pending>1</active-session-pending>
+                <active-session-invalidated>5</active-session-invalidated>
+                <active-session-other>0</active-session-other>
+                <max-sessions>100000</max-sessions>
+            </flow-session-summary-information>
+        </flow-session-information>
+    </security-flow-information>
+    <cli>
+        <banner></banner>
+    </cli>
+</rpc-reply>

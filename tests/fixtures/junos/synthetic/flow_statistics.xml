@@ -1,0 +1,17 @@
+<rpc-reply xmlns:junos="http://xml.juniper.net/junos/23.4R2/junos">
+    <flow-statistics-all xmlns="http://xml.juniper.net/junos/23.4R0/junos-flow">
+        <flow-session-count-valid>904</flow-session-count-valid>
+        <flow-pkt-count-rx>30000</flow-pkt-count-rx>
+        <flow-pkt-count-tx>20000</flow-pkt-count-tx>
+        <flow-pkt-count-fwd>9000</flow-pkt-count-fwd>
+        <flow-pkt-count-copy>30</flow-pkt-count-copy>
+        <flow-pkt-count-drop>200</flow-pkt-count-drop>
+        <flow-llf-pkt-count-prd>0</flow-llf-pkt-count-prd>
+        <flow-frag-count-fwd>4</flow-frag-count-fwd>
+        <tunnel-frag-gen-pre>1000</tunnel-frag-gen-pre>
+        <tunnel-frag-gen-post>100</tunnel-frag-gen-post>
+    </flow-statistics-all>
+    <cli>
+        <banner></banner>
+    </cli>
+</rpc-reply>

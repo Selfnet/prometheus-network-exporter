@@ -1,4 +1,9 @@
-"""OSPF and OSPFv3 neighbour metrics from ``show ospf neighbor extensive``."""
+"""OSPF and OSPFv3 neighbour metrics from ``show ospf neighbor extensive``.
+
+Routing instances other than the default one are asked one by one
+(``instance <name>``). Interface names are unique per device, so the labels
+stay the same for every instance.
+"""
 
 from __future__ import annotations
 
@@ -6,7 +11,7 @@ from prometheus_client.core import GaugeMetricFamily, InfoMetricFamily
 
 from ..base import Collector
 from . import base
-from .rpcs import OSPF_PROTOCOLS
+from .rpcs import OSPF_PROTOCOLS, ospf_neighbor_args
 from .xmlutil import Reader, add, iter_items, label, state_set, text
 
 NEIGHBOR_STATES = (
@@ -24,10 +29,11 @@ ITEMS = ("ospf-neighbor", "ospf3-neighbor")
 
 
 class OSPFNeighborCollector(Collector):
-    def __init__(self, device, protocol: str = "ospf"):
+    def __init__(self, device, protocol: str = "ospf", instances=("master",)):
         if protocol not in OSPF_PROTOCOLS:
             raise ValueError(f"Unsupported OSPF protocol: {protocol}")
         self.protocol = protocol
+        self.instances = list(dict.fromkeys(instances or ("master",)))
         super().__init__(f"{base}_{protocol}_neighbor", device, config={})
         self.reader = Reader(device.schema, f"{protocol}_neighbor")
 
@@ -35,8 +41,12 @@ class OSPFNeighborCollector(Collector):
         return GaugeMetricFamily(f"{self.base_name}_{suffix}", doc, labels=LABELS + list(extra))
 
     def collect(self):
-        reply = self.device.rpc_reply(f"get_{self.protocol}_neighbor_information", extensive=True)
-        if reply is None:
+        replies = [
+            self.device.rpc_reply(f"get_{self.protocol}_neighbor_information", **ospf_neighbor_args(instance))
+            for instance in self.instances
+        ]
+        replies = [reply for reply in replies if reply is not None]
+        if not replies:
             return
         read = self.reader
         state = self._gauge(
@@ -55,7 +65,7 @@ class OSPFNeighborCollector(Collector):
             labels=LABELS,
         )
 
-        neighbors = list(iter_items(reply, ITEMS))
+        neighbors = [neighbor for reply in replies for neighbor in iter_items(reply, ITEMS)]
         self.device.prefetch(text(neighbor, "neighbor-id") for neighbor in neighbors)
         for neighbor in neighbors:
             neighbor_id = read.text(neighbor, "neighbor-id")

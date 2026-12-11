@@ -17,18 +17,21 @@ RoutingEngineView:
     memory_dram_size: memory-dram-size | route-engine-information/route-engine/memory-system-total | memory-system-total
     memory_buffer_utilization: { memory-buffer-utilization | route-engine-information/route-engine/memory-system-total-util | memory-system-total-util: int }
 
+# A virtual chassis wraps one software-information per member in a
+# multi-routing-engine-item, a standalone device such as an SRX answers with
+# software-information alone. Matching the element itself covers both.
 SoftwareTable:
   rpc: get-software-information
   args:
-  item: multi-routing-engine-item
-  key: re-name
+  item: //software-information
+  key: host-name
   view: SoftwareView
 
 SoftwareView:
   fields:
-    hostname: software-information/host-name
-    model: software-information/product-model
-    version: software-information/junos-version
+    hostname: host-name
+    model: product-model
+    version: junos-version
 
 
 EnvironmentTable:

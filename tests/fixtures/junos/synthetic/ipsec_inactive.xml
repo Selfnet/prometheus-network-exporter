@@ -1,0 +1,45 @@
+<rpc-reply xmlns:junos="http://xml.juniper.net/junos/23.4R2/junos">
+    <ipsec-security-associations-information junos:style="detail">
+        <ipsec-security-associations-block>
+            <sa-tunnel-index>131074</sa-tunnel-index>
+            <sa-virtual-system>root</sa-virtual-system>
+            <sa-vpn-name>example-spoke-b</sa-vpn-name>
+            <sa-local-gateway>192.0.2.1</sa-local-gateway>
+            <sa-remote-gateway>203.0.113.20</sa-remote-gateway>
+            <sa-traffic-selector-name></sa-traffic-selector-name>
+            <sa-local-identity>ipv4_subnet(any:0,[0..7]=0.0.0.0/0)</sa-local-identity>
+            <sa-remote-identity>ipv4_subnet(any:0,[0..7]=0.0.0.0/0)</sa-remote-identity>
+            <sa-ike-version>IKEv2</sa-ike-version>
+            <sa-df-bit-policy-name>
+                <sa-df-bit>copy</sa-df-bit>
+                <sa-copy-outer-dscp>Disabled</sa-copy-outer-dscp>
+                <sa-policy-name></sa-policy-name>
+                <sa-bind-interface>st0.2</sa-bind-interface>
+            </sa-df-bit-policy-name>
+            <sa-dev-info>
+                <sa-port>500</sa-port>
+                <sa-nego-num>0</sa-nego-num>
+                <sa-nego-fail>0</sa-nego-fail>
+                <sa-del-num>0</sa-del-num>
+                <sa-flag>0x600a29</sa-flag>
+            </sa-dev-info>
+            <multi-sa-info>
+                <multi-sa-cfg-sas>1</multi-sa-cfg-sas>
+                <multi-sa-nego-sas>0</multi-sa-nego-sas>
+            </multi-sa-info>
+            <sa-ha-link-encryption>
+            </sa-ha-link-encryption>
+            <sa-ipsec-tunnel-events>
+                <sa-tunnel-event-time>Mon Jan 05 2026 10:30:00 +0100</sa-tunnel-event-time>
+                <sa-tunnel-event>No response from peer. Negotiation failed</sa-tunnel-event>
+                <sa-tunnel-event-num-times>40</sa-tunnel-event-num-times>
+                <sa-tunnel-event-time>Fri Jan 02 2026 08:00:00 +0100</sa-tunnel-event-time>
+                <sa-tunnel-event>DPD detected peer as down. Existing IKE/IPSec SAs cleared</sa-tunnel-event>
+                <sa-tunnel-event-num-times>1</sa-tunnel-event-num-times>
+            </sa-ipsec-tunnel-events>
+        </ipsec-security-associations-block>
+    </ipsec-security-associations-information>
+    <cli>
+        <banner></banner>
+    </cli>
+</rpc-reply>

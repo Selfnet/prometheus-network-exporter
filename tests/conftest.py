@@ -9,6 +9,7 @@ like Junos rejecting an RPC for a protocol that is not configured.
 from __future__ import annotations
 
 import pathlib
+import re
 
 import pytest
 from jnpr.junos.exception import RpcError
@@ -50,6 +51,9 @@ CONTROL_PLANE_TYPES = (
     "lldp",
     "poe",
     "vxlan",
+    "ipsec",
+    "flow",
+    "pppoe",
 )
 ALL_TYPES = ROUTING_TYPES + CONTROL_PLANE_TYPES
 ROUTING_OPTIONS = {
@@ -74,6 +78,16 @@ def load_reply(path: pathlib.Path, strip: bool):
     return reply
 
 
+def only_warning(path: pathlib.Path):
+    """The message of a reply that holds a Junos warning and no data, else None."""
+    root = etree.parse(str(path)).getroot()
+    children = [child for child in root if isinstance(child.tag, str) and localname(child) not in ("cli", "warning")]
+    warnings = [child for child in root if isinstance(child.tag, str) and localname(child) == "warning"]
+    if children or not warnings:
+        return None
+    return " ".join(" ".join("".join(found.itertext()) for found in warnings).split())
+
+
 class FakeRpc:
     def __init__(self, device, directory: pathlib.Path, strip: bool):
         self.device = device
@@ -92,6 +106,14 @@ class FakeRpc:
             self.calls.append(fixture)
             path = self.directory / f"{fixture}.xml"
             if not path.exists():
+                raise RpcError()
+            warning = only_warning(path)
+            if warning is not None:
+                # Junos answered with nothing but a warning: PyEZ raises it,
+                # unless ignore_warning matches, then the reply is empty.
+                pattern = kwargs.get("ignore_warning")
+                if isinstance(pattern, str) and re.search(pattern, warning, re.I):
+                    return True
                 raise RpcError()
             # A PyEZ table sets a transform that strips namespaces for the
             # rest of the session; honour that like the real device would.

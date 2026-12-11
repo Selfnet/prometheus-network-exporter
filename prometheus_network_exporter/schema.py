@@ -57,6 +57,10 @@ class Configuration(object):
                         "transceivers",
                         "interface_addresses",
                         "vxlan",
+                        "ipsec",
+                        "flow",
+                        "pppoe",
+                        "ospf_neighbors",
                     ],
                     # Junos only: route tables to dump, prefixes to watch and
                     # the age below which a route counts as young.
@@ -90,6 +94,8 @@ class Configuration(object):
                         # interface label only for matching ports.
                         Optional("include_description"): str,
                         Optional("storage_mounts"): str,
+                        # OSPF neighbours of these routing instances; master is the default one.
+                        Optional("ospf_instances"): [str],
                     },
                 }
             }

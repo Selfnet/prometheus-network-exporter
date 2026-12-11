@@ -1,0 +1,37 @@
+<rpc-reply xmlns:junos="http://xml.juniper.net/junos/23.4R2/junos">
+    <pppoe-statistics-information xmlns="http://xml.juniper.net/junos/23.4R0/junos-pppoed">
+        <pppoe-statistics>
+            <active-sessions>1</active-sessions>
+        </pppoe-statistics>
+        <pppoe-counters>
+            <padi-sent>2000</padi-sent>
+            <padi-received>0</padi-received>
+            <pado-sent>0</pado-sent>
+            <pado-received>2500</pado-received>
+            <padr-sent>2000</padr-sent>
+            <padr-received>0</padr-received>
+            <pads-sent>0</pads-sent>
+            <pads-received>2000</pads-received>
+            <padt-sent>1999</padt-sent>
+            <padt-received>0</padt-received>
+            <servname-err-sent>0</servname-err-sent>
+            <servname-err-received>0</servname-err-received>
+            <acsystem-err-sent>0</acsystem-err-sent>
+            <acsystem-err-received>0</acsystem-err-received>
+            <generic-err-sent>0</generic-err-sent>
+            <generic-err-received>0</generic-err-received>
+            <malformed-pkt-received>0</malformed-pkt-received>
+            <unknown-pkt-received>0</unknown-pkt-received>
+            <padi-tmo>0</padi-tmo>
+            <pado-tmo>0</pado-tmo>
+            <padr-tmo>0</padr-tmo>
+            <padi-recv-err>0</padi-recv-err>
+            <pado-recv-err>500</pado-recv-err>
+            <padr-recv-err>0</padr-recv-err>
+            <pads-recv-err>0</pads-recv-err>
+        </pppoe-counters>
+    </pppoe-statistics-information>
+    <cli>
+        <banner></banner>
+    </cli>
+</rpc-reply>

@@ -126,15 +126,25 @@ def test_environment_custom_gauge_config_and_repeated_scrapes(tmp_path):
     assert collect(collector) == {("pyez_junos_device_custom", (("model", "ex4600-40f"),)): 7}
 
 
-@pytest.mark.parametrize("strip", [False, True])
-def test_environment_reads_real_pyez_tables(tmp_path, strip):
-    (tmp_path / "probe.xml").write_text("""
+VIRTUAL_CHASSIS_SOFTWARE = """
       <multi-routing-engine-results xmlns="urn:test">
         <multi-routing-engine-item><re-name>re0</re-name><software-information>
           <host-name>switch.example.com</host-name><product-model>ex4600-40f</product-model>
           <junos-version>21.4R3-S5.4</junos-version>
         </software-information></multi-routing-engine-item>
-      </multi-routing-engine-results>""")
+      </multi-routing-engine-results>"""
+# A standalone device such as an SRX has no multi-routing-engine wrapper.
+STANDALONE_SOFTWARE = """
+      <rpc-reply xmlns:junos="urn:junos"><software-information xmlns="urn:test">
+          <host-name>switch.example.com</host-name><product-model>ex4600-40f</product-model>
+          <junos-version>21.4R3-S5.4</junos-version>
+      </software-information></rpc-reply>"""
+
+
+@pytest.mark.parametrize("software", [VIRTUAL_CHASSIS_SOFTWARE, STANDALONE_SOFTWARE], ids=["vc", "standalone"])
+@pytest.mark.parametrize("strip", [False, True])
+def test_environment_reads_real_pyez_tables(tmp_path, strip, software):
+    (tmp_path / "probe.xml").write_text(software)
     (tmp_path / "route_engine.xml").write_text("""
       <route-engine-information xmlns="urn:test" xmlns:junos="urn:junos">
         <route-engine><slot>0</slot><model>RE-EX4600</model><cpu-idle>90</cpu-idle>
@@ -159,6 +169,7 @@ def test_environment_reads_real_pyez_tables(tmp_path, strip):
     assert value(found, "pyez_junos_device_fan_status", sensorname="Fan 1") == 0
     assert value(found, "pyez_junos_device_power_status", sensorname="PSU 0") == 1
     assert value(found, "pyez_junos_device_software_version_info", software_version="21.4R3-S5.4") == 1
+    assert value(found, "pyez_junos_device_hardware_model_info", hardware_model="ex4600-40f") == 1
     states = {
         (labels["component_class"], labels["sensorname"]): labels["status"]
         for labels, _ in found["pyez_junos_device_environment_info"]
