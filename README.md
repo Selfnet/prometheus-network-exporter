@@ -224,14 +224,16 @@ counters. They now sum over all RIBs of a peer; use
 These types exist to locate control plane stalls and packet loss on core
 switches. Every type has its own collector, so a module can be split by cost
 into a fast and a slow scrape job (see `config/config.yml`, modules
-`core_probe`, `core_fast` and `core_slow`).
+`core_probe`, `core_fast` and `core_slow`). On an SRX chassis cluster the
+`routing_engine` and `fpc` series carry `node` (`node0`, `node1`); on a single
+device it is empty.
 
 | Type | Metrics (prefix `pyez_junos_`) | Source |
 |---|---|---|
 | `probe` | `probe_success`, `probe_rpc_seconds` | `show version`; one cheap RPC for a 15s responsiveness job |
-| `routing_engine` | `re_cpu_ratio{mode,window}`, `re_load_average`, `re_memory_utilization_ratio`, `re_temperature_celsius`, `re_up_seconds`, `re_info` | `show chassis routing-engine` |
+| `routing_engine` | `re_cpu_ratio{node,slot,mode,window}`, `re_load_average`, `re_memory_utilization_ratio`, `re_temperature_celsius`, `re_up_seconds`, `re_info` | `show chassis routing-engine` |
 | `processes` | `process_cpu_ratio`, `process_resident_bytes`, `process_threads`, `processes` | `show system processes extensive`, a fixed daemon list plus the top N |
-| `fpc` | `fpc_state`, `fpc_cpu_ratio`, `fpc_cpu_interrupt_ratio`, `fpc_memory_utilization_ratio`, `fpc_temperature_celsius` | `show chassis fpc` |
+| `fpc` | `fpc_state{node,slot,state}`, `fpc_cpu_ratio`, `fpc_cpu_interrupt_ratio`, `fpc_memory_utilization_ratio`, `fpc_temperature_celsius` | `show chassis fpc` |
 | `alarms` | `alarms_active{source,class}`, `alarm_info`, `alarm_since_timestamp_seconds` | `show chassis alarms`, `show system alarms` |
 | `core_dumps` | `core_dumps{process}`, `core_dump_newest_timestamp_seconds` | `show system core-dumps` |
 | `system` | `system_time_seconds`, `system_booted_timestamp_seconds`, `last_commit_timestamp_seconds`, `last_commit_info{user}`, `storage_used_ratio`, `ntp_synced`, `ntp_offset_seconds` | `show system uptime`, `show system storage`, `show ntp status` |

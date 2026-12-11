@@ -9,7 +9,7 @@ from prometheus_client.core import GaugeMetricFamily
 
 from ..base import Collector
 from . import base
-from .xmlutil import Reader, add, findall, iter_items, label
+from .xmlutil import Reader, add, findall, iter_items, label, not_running
 
 RIB_COUNTERS = (
     "total",
@@ -32,6 +32,8 @@ class BGPOverviewCollector(Collector):
 
     def collect(self):
         summary = self.device.rpc_reply("get_bgp_summary_information")
+        if summary is not None and not_running(summary):
+            return
         if summary is not None:
             yield from self.reader.unique(self._summary(summary))
         groups = self.device.rpc_reply("get_bgp_group_information")
