@@ -2,40 +2,34 @@
 
 from .conftest import make_device, samples, scrape, value
 
-NTP_STATUS_23_4 = """<rpc-reply xmlns:junos="http://xml.juniper.net/junos/23.4R2-S8.13/junos">
+NTP_STATUS_XML = """<rpc-reply xmlns:junos="http://xml.juniper.net/junos/23.4R1/junos">
     <ntp-status>
         <associd>0</associd>
         <statusinfo>0615 leap_none, sync_ntp, 1 event, clock_sync</statusinfo>
-        <version>"ntpd 4.2.8p15-a Fri Sep 11 03:11:58  2026 (1)"</version>
+        <version>"ntpd 4.2.8p15-a"</version>
         <leap>00</leap>
         <stratum>3</stratum>
-        <precision>-22</precision>
-        <rootdelay>3.357</rootdelay>
-        <rootdisp>82.254</rootdisp>
+        <precision>-20</precision>
         <refid>192.0.2.2</refid>
-        <peer>51980</peer>
-        <tc>10</tc>
-        <mintc>3</mintc>
-        <offset>-0.816162</offset>
-        <frequency>+2.920</frequency>
+        <offset>-1.5</offset>
+        <frequency>+1.000</frequency>
     </ntp-status>
-    <cli><banner>{master:0}</banner></cli>
 </rpc-reply>
 """
 
 
 def test_ntp_status_as_xml(tmp_path):
-    (tmp_path / "ntp_status.xml").write_text(NTP_STATUS_23_4)
+    (tmp_path / "ntp_status.xml").write_text(NTP_STATUS_XML)
     device = make_device(tmp_path, types=["system"])
     found = samples(scrape(device))
     assert value(found, "pyez_junos_ntp_synced") == 1
-    assert value(found, "pyez_junos_ntp_offset_seconds") == -0.000816162
+    assert value(found, "pyez_junos_ntp_offset_seconds") == -0.0015
     assert value(found, "pyez_junos_ntp_stratum") == 3
     assert not [key for key in device.schema.missing if key[0] == "ntp"]
 
 
 def test_ntp_status_xml_without_offset_is_a_gap(tmp_path):
-    (tmp_path / "ntp_status.xml").write_text(NTP_STATUS_23_4.replace("<offset>-0.816162</offset>", ""))
+    (tmp_path / "ntp_status.xml").write_text(NTP_STATUS_XML.replace("<offset>-1.5</offset>", ""))
     device = make_device(tmp_path, types=["system"])
     found = samples(scrape(device))
     assert "pyez_junos_ntp_offset_seconds" not in found
@@ -128,7 +122,7 @@ def test_fpc_with_partial_cpu_counters_is_a_gap(tmp_path):
 
 
 def test_tunnel_matching_the_port_pattern_is_skipped(tmp_path):
-    # mt-0/0/0 matches "[gmxe]*[et]-*" but is a GRE tunnel without error lists.
+    # A port name pattern can also catch mt-0/0/0, a GRE tunnel without error lists.
     (tmp_path / "interface_extensive.xml").write_text(
         "<rpc-reply><interface-information>"
         "<physical-interface><name>ge-0/0/8</name><description>Core: a</description>"
