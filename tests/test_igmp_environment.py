@@ -16,11 +16,11 @@ from .conftest import make_device, samples, scrape, value
 IGMP_CONFIG = """
 IGMP_NETWORKS:
   ignore:
-    "239.195.255.255/32": list
-    "239.192.255.0/24": test
+    "233.252.0.255/32": list
+    "233.252.0.96/27": test
   allow:
-    "239.192.0.0/16": first
-    "239.195.0.0/16": second
+    "233.252.0.0/25": first
+    "233.252.0.128/25": second
 METRICS:
   Gauge:
     - metric: broadcasts
@@ -49,8 +49,8 @@ def test_igmp_counts_each_group_once_outside_ignored_networks(tmp_path):
     config = tmp_path / "igmp.yaml"
     config.write_text(IGMP_CONFIG)
     igmp = {
-        "irb.100": {"mgm_addresses": ["239.192.0.1", "239.192.0.2", "239.192.255.1", "239.195.255.255"]},
-        "irb.200": {"mgm_addresses": ["239.195.0.7", "224.0.0.251"]},
+        "irb.100": {"mgm_addresses": ["233.252.0.1", "233.252.0.2", "233.252.0.97", "233.252.0.255"]},
+        "irb.200": {"mgm_addresses": ["233.252.0.135", "224.0.0.251"]},
     }
     collector = IGMPCollector(device(get_igmp=igmp), config_path=str(config))
     data = collect(collector)
@@ -65,7 +65,7 @@ def test_igmp_without_ignore_list_still_counts(tmp_path):
     del config["IGMP_NETWORKS"]["ignore"]
     path = tmp_path / "igmp.yaml"
     path.write_text(yaml.safe_dump(config))
-    collector = IGMPCollector(device(get_igmp={"irb.1": {"mgm_addresses": ["239.192.0.1"]}}), config_path=str(path))
+    collector = IGMPCollector(device(get_igmp={"irb.1": {"mgm_addresses": ["233.252.0.1"]}}), config_path=str(path))
     assert collect(collector)[("pyez_junos_igmp_broadcasts", (("broadcaster", "first"),))] == 1
 
 
@@ -245,20 +245,20 @@ def test_igmp_pyez_normalizes_single_groups_and_ignores_local_memberships(tmp_pa
     (tmp_path / "get_igmp_group_information.xml").write_text("""
       <igmp-group-information>
         <mgm-interface-groups><interface-name>irb.100</interface-name>
-          <mgm-group><multicast-group-address>239.192.0.1</multicast-group-address></mgm-group>
+          <mgm-group><multicast-group-address>233.252.0.1</multicast-group-address></mgm-group>
         </mgm-interface-groups>
         <mgm-interface-groups><interface-name>irb.200</interface-name>
-          <mgm-group><multicast-group-address>239.195.0.1</multicast-group-address></mgm-group>
-          <mgm-group><multicast-group-address>239.195.0.2</multicast-group-address></mgm-group>
+          <mgm-group><multicast-group-address>233.252.0.129</multicast-group-address></mgm-group>
+          <mgm-group><multicast-group-address>233.252.0.130</multicast-group-address></mgm-group>
         </mgm-interface-groups>
         <mgm-interface-groups><interface-name>local</interface-name>
-          <mgm-group><multicast-group-address>239.192.0.2</multicast-group-address></mgm-group>
+          <mgm-group><multicast-group-address>233.252.0.2</multicast-group-address></mgm-group>
         </mgm-interface-groups>
       </igmp-group-information>""")
     dev = make_device(tmp_path, types=[])
     assert dev.get_igmp() == {
-        "irb.100": {"mgm_addresses": ["239.192.0.1"]},
-        "irb.200": {"mgm_addresses": ["239.195.0.1", "239.195.0.2"]},
+        "irb.100": {"mgm_addresses": ["233.252.0.1"]},
+        "irb.200": {"mgm_addresses": ["233.252.0.129", "233.252.0.130"]},
     }
     config = tmp_path / "igmp.yaml"
     config.write_text(IGMP_CONFIG)

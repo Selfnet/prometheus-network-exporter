@@ -3,8 +3,8 @@
     <physical-interface>
       <name>irb</name>
       <logical-interface>
-        <name>irb.2102</name>
-        <description>ceph</description>
+        <name>irb.300</name>
+        <description>storage</description>
         <traffic-statistics junos:style="brief">
           <input-bytes>7000</input-bytes>
           <output-bytes>8000</output-bytes>

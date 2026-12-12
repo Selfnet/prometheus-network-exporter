@@ -4,7 +4,7 @@
       <name>et-0/0/26</name>
       <admin-status junos:format="Enabled">up</admin-status>
       <oper-status>up</oper-status>
-      <description>Core: core-1 (OSPFed)</description>
+      <description>Core: core-1</description>
       <input-error-list>
         <input-errors>0</input-errors>
         <input-drops>0</input-drops>

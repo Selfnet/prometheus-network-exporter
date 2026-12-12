@@ -6,7 +6,7 @@
         "mtu": 1514,
         "link_mode": null,
         "speed": "10Gbps",
-        "macaddr": "00:00:00:00:00:01",
+        "macaddr": "00:00:5e:00:53:01",
         "flapped": 1,
         "running": true,
         "present": true,

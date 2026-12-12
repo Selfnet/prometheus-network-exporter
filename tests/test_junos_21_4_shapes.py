@@ -18,9 +18,9 @@ def found():
 
 
 def test_split_bgp_groups_are_summed(found):
-    assert value(found, "pyez_junos_bgp_group_peers", group="iBGP-RR", type="Internal") == 22
-    assert value(found, "pyez_junos_bgp_group_established_peers", group="iBGP-RR") == 15
-    assert value(found, "pyez_junos_bgp_group_peers", group="iBGP-access") == 40
+    assert value(found, "pyez_junos_bgp_group_peers", group="internal", type="Internal") == 12
+    assert value(found, "pyez_junos_bgp_group_established_peers", group="internal") == 8
+    assert value(found, "pyez_junos_bgp_group_peers", group="clients") == 20
 
 
 def test_ddos_labels_inside_statistics(found):
