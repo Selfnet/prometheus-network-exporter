@@ -2,19 +2,19 @@
     "bgp": {
         "reverse.peearadr.example.com": {
             "description": null,
-            "peeraddr": "::d",
+            "peeraddr": "2001:db8::d",
             "peerstate": true,
             "pfx_rx": "60"
         },
         "reverse.peearadr2.example.com": {
             "description": null,
-            "peeraddr": "::f",
+            "peeraddr": "2001:db8::f",
             "peerstate": true,
             "pfx_rx": "60"
         },
         "reverse.peearadr3.example.com": {
             "description": null,
-            "peeraddr": "::2",
+            "peeraddr": "2001:db8::2",
             "peerstate": true,
             "pfx_rx": "60"
         }

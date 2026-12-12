@@ -5,7 +5,7 @@
       <peer-as>64497</peer-as>
       <local-address>192.0.2.101+58012</local-address>
       <local-as>64497</local-as>
-      <peer-group>iBGP-RR</peer-group>
+      <peer-group>internal</peer-group>
       <peer-cfg-rti>master</peer-cfg-rti>
       <peer-fwd-rti>master</peer-fwd-rti>
       <peer-type>Internal</peer-type>
@@ -91,7 +91,7 @@
       <peer-as>64497</peer-as>
       <local-address>2001:db8:0:8000::1+60000</local-address>
       <local-as>64497</local-as>
-      <peer-group>iBGP-RR</peer-group>
+      <peer-group>internal</peer-group>
       <peer-cfg-rti>master</peer-cfg-rti>
       <peer-fwd-rti>master</peer-fwd-rti>
       <peer-type>Internal</peer-type>
@@ -143,7 +143,7 @@
       <peer-as>64497</peer-as>
       <local-address>192.0.2.101</local-address>
       <local-as>64497</local-as>
-      <peer-group>iBGP-RR</peer-group>
+      <peer-group>internal</peer-group>
       <peer-cfg-rti>master</peer-cfg-rti>
       <peer-fwd-rti>master</peer-fwd-rti>
       <peer-type>Internal</peer-type>

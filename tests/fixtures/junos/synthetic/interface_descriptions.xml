@@ -4,7 +4,7 @@
             <name>et-0/0/26</name>
             <admin-status>up</admin-status>
             <oper-status>up</oper-status>
-            <description>Core: core-1 (OSPFed)</description>
+            <description>Core: core-1</description>
         </physical-interface>
         <physical-interface>
             <name>xe-0/0/16</name>

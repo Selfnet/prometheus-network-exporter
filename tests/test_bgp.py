@@ -28,7 +28,7 @@ def test_peer_labels_strip_the_port_and_resolve_names(synthetic):
     assert labels == {
         "peer": "192.0.2.102",
         "peername": "name-of-192.0.2.102",
-        "group": "iBGP-RR",
+        "group": "internal",
         "routing_instance": "master",
     }
 
@@ -90,8 +90,8 @@ def test_device_level_summary_and_groups(synthetic):
     assert value(synthetic, "pyez_junos_bgp_groups") == 2
     assert value(synthetic, "pyez_junos_bgp_rib_active_prefixes", rib="bgp.evpn.0") == 40
     assert value(synthetic, "pyez_junos_bgp_rib_pending_prefixes", rib="bgp.evpn.0") == 1
-    assert value(synthetic, "pyez_junos_bgp_group_peers", group="iBGP-RR", type="Internal") == 3
-    assert value(synthetic, "pyez_junos_bgp_group_established_peers", group="iBGP-RR") == 2
+    assert value(synthetic, "pyez_junos_bgp_group_peers", group="internal", type="Internal") == 3
+    assert value(synthetic, "pyez_junos_bgp_group_established_peers", group="internal") == 2
 
 
 def test_legacy_bgp_metrics_sum_over_all_ribs(synthetic):
@@ -106,9 +106,9 @@ def test_down_peer_without_message_counters_is_no_schema_gap(tmp_path):
 
     (tmp_path / "bgp_neighbor.xml").write_text(
         "<rpc-reply><bgp-information><bgp-peer>"
-        "<peer-address>2001:db8:0:8010::1+179</peer-address><peer-as>65454</peer-as>"
-        "<peer-group>iBGP-RR</peer-group><peer-state>Active</peer-state>"
-        "<flap-count>0</flap-count><description>ar1-10a-1</description>"
+        "<peer-address>2001:db8:0:8010::1+179</peer-address><peer-as>64496</peer-as>"
+        "<peer-group>internal</peer-group><peer-state>Active</peer-state>"
+        "<flap-count>0</flap-count><description>access-1</description>"
         "</bgp-peer></bgp-information></rpc-reply>"
     )
     device = make_device(tmp_path, types=["bgp_details"])

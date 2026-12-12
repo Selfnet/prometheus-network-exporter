@@ -76,7 +76,7 @@ def test_uptime_and_commit(control_plane):
     assert value(control_plane, "pyez_junos_system_time_seconds") == 1791925876
     assert value(control_plane, "pyez_junos_system_booted_timestamp_seconds") == 1791749455
     assert value(control_plane, "pyez_junos_last_commit_timestamp_seconds") == 1791850000
-    assert labels_of(control_plane, "pyez_junos_last_commit_info")["user"] == "adrian"
+    assert labels_of(control_plane, "pyez_junos_last_commit_info")["user"] == "admin"
 
 
 @pytest.mark.parametrize("strip", [False, True])

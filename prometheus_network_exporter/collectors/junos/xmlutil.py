@@ -138,7 +138,7 @@ def numeric_leaves(element) -> Iterator[Tuple[str, float]]:
 
 
 def strip_port(address: Optional[str]) -> str:
-    """``10.0.0.1+179`` becomes ``10.0.0.1``."""
+    """``192.0.2.1+179`` becomes ``192.0.2.1``."""
     if address is None:
         return ""
     return address.split("+", 1)[0]
