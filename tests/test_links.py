@@ -44,10 +44,10 @@ def test_queue_counters(found):
 
 def test_logical_interfaces(found):
     assert value(found, "pyez_junos_logical_interface_received_bytes_total", interface="lo0.0") == 5000000
-    assert value(found, "pyez_junos_logical_interface_transmitted_packets_total", interface="irb.2102") == 80
+    assert value(found, "pyez_junos_logical_interface_transmitted_packets_total", interface="irb.300") == 80
     assert (
-        labels_of(found, "pyez_junos_logical_interface_received_packets_total", interface="irb.2102")["description"]
-        == "ceph"
+        labels_of(found, "pyez_junos_logical_interface_received_packets_total", interface="irb.300")["description"]
+        == "storage"
     )
 
 
@@ -145,7 +145,7 @@ def test_optics_without_interface_collector():
     # Same label set as the legacy interface collector, so dashboards keep working.
     assert labels == {
         "interface": "xe-0/2/0",
-        "description": "Core: core-3 (OSPFed) via K1:DWDM",
+        "description": "Core: core-3",
         "MAC": "00:00:5e:00:53:3f",
         "speed": "10Gbps",
     }

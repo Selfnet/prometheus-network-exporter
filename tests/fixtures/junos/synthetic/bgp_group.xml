@@ -1,7 +1,7 @@
 <rpc-reply xmlns:junos="http://xml.juniper.net/junos/21.4R3/junos">
   <bgp-group-information xmlns="http://xml.juniper.net/junos/21.4R3/junos-routing">
     <bgp-group>
-      <name>iBGP-RR</name>
+      <name>internal</name>
       <group-type>Internal</group-type>
       <group-index>0</group-index>
       <peer-as>64497</peer-as>

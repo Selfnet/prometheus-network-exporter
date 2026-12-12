@@ -2,6 +2,6 @@
   <software-information>
     <host-name>switch</host-name>
     <product-model>ex4600-40f</product-model>
-    <junos-version>21.4R3-S12.2</junos-version>
+    <junos-version>21.4R3-S5.4</junos-version>
   </software-information>
 </rpc-reply>
