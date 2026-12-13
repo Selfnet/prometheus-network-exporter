@@ -26,6 +26,8 @@ from .rpcs import CLI_RPC, RPCS, ipsec_statistics_args
 from .xmlutil import Reader, add, find, findall, iter_items, label, localname, number, text
 
 EXPIRES = re.compile(r"^\s*Expires in\s+([0-9]+)\s+seconds?\s*$", re.IGNORECASE)
+# The SA a rekey replaced stays listed for a few seconds with this lifetime.
+EXPIRED = re.compile(r"^\s*Expired\s*$", re.IGNORECASE)
 EVENT_TIME = "%a %b %d %Y %H:%M:%S %z"
 NAT_T_PORT = "4500"
 ESP_COUNTERS = {
@@ -37,11 +39,18 @@ ESP_COUNTERS = {
 
 
 def expires_in(value: Optional[str]) -> Optional[float]:
-    """``Expires in 900 seconds`` becomes 900; anything else is unknown."""
+    """``Expires in 900 seconds`` becomes 900, ``Expired`` 0; anything else is unknown."""
     if value is None:
         return None
+    if EXPIRED.match(value):
+        return 0.0
     match = EXPIRES.match(value)
     return float(match.group(1)) if match else None
+
+
+def newest(candidates):
+    """The candidate with the most lifetime left; unknown counts as least."""
+    return max(candidates, key=lambda candidate: -1.0 if candidate[0] is None else candidate[0])
 
 
 def event_timestamp(value: Optional[str]) -> Optional[float]:
@@ -134,19 +143,40 @@ class IPsecCollector(Collector):
         )
         command, args = RPCS["ike_sa"]
         reply = self.device.rpc_reply(command, **args)
-        if reply is not None:
-            for block in iter_items(reply, ("ike-security-associations-block",)):
-                self._ike_block(f, block)
+        if reply is None:
+            return list(vars(f).values())
+        # While an IKE SA is rekeyed the gateway can be listed twice: keep
+        # the SA that is up and has the most lifetime left.
+        gateways: dict = {}
+        for block in iter_items(reply, ("ike-security-associations-block",)):
+            found = self._ike_sa(block)
+            if found is not None:
+                gateway, rank, sa = found
+                gateways.setdefault(gateway, []).append((rank, block, sa))
+        for gateway, candidates in sorted(gateways.items()):
+            _, block, sa = newest(candidates)
+            self._ike_block(f, gateway, block, sa)
         return list(vars(f).values())
 
-    def _ike_block(self, f, block):
+    def _ike_sa(self, block):
+        """``(gateway, rank, sa)`` of a block, None for one without a gateway."""
         read = self.reader
+        if find(block, "ike-gw-name") is not None and text(block, "ike-gw-name") is None:
+            # A peer that is no configured gateway opened an exchange: the
+            # half-open responder SA has neither name nor lifetime.
+            return None
         gateway = read.text(block, "ike-gw-name")
         sa = find(block, "ike-security-associations")
         if sa is None:
             read.record("ike-security-associations")
         if gateway is None or sa is None:
-            return
+            return None
+        is_up = (text(sa, "ike-sa-state") or "").upper() == "UP"
+        lifetime = expires_in(text(sa, "ike-sa-lifetime"))
+        return gateway, (1.0 if is_up else 0.0) * 1e9 + (lifetime or 0.0), sa
+
+    def _ike_block(self, f, gateway, block, sa):
+        read = self.reader
         gateway_labels = [gateway]
         remote = label(read.text(block, "ike-sa-remote-address"))
         state = read.text(sa, "ike-sa-state")
@@ -262,7 +292,11 @@ class IPsecCollector(Collector):
             {
                 "interface": interface,
                 "tunnel_index": label(index),
-                "remote_gateway": label(read.text(block, "sa-remote-gateway")),
+                # A dynamic tunnel waiting for its peer lists the element
+                # empty; only a missing element is a gap.
+                "remote_gateway": label(
+                    read.text(block, "sa-remote-gateway", required=find(block, "sa-remote-gateway") is None)
+                ),
                 "local_gateway": label(read.text(block, "sa-local-gateway", required=False)),
                 "ike_version": label(read.text(block, "sa-ike-version", required=False)),
             },
@@ -274,8 +308,14 @@ class IPsecCollector(Collector):
         else:
             read.record("sa-dev-info")
         self._tunnel_event(f, vpn_labels, block)
+        # During a rekey the old SA pair stays listed next to the new one
+        # until it expires: per direction only the newest SA counts.
+        directions: dict = {}
         for sa in findall(block, "ipsec-security-associations"):
-            self._sa(f, vpn_labels, sa)
+            direction = label(read.text(sa, "sa-direction"))
+            directions.setdefault(direction, []).append((expires_in(text(sa, "sa-hard-lifetime")), sa))
+        for direction, candidates in sorted(directions.items()):
+            self._sa(f, vpn_labels, direction, newest(candidates)[1])
         return index if is_up else None
 
     def _tunnel_event(self, f, vpn_labels, block):
@@ -290,9 +330,8 @@ class IPsecCollector(Collector):
         add(f.event_time, vpn_labels, stamp)
         add(f.repeats, vpn_labels, number(newest.get("repeats")))
 
-    def _sa(self, f, vpn_labels, sa):
+    def _sa(self, f, vpn_labels, direction, sa):
         read = self.reader
-        direction = label(read.text(sa, "sa-direction"))
         raw = read.text(sa, "sa-hard-lifetime")
         remaining = expires_in(raw)
         if raw is not None and remaining is None:

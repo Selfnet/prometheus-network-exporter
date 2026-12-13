@@ -171,3 +171,28 @@ def test_unparsable_text_is_reported_not_zero(tmp_path):
     result = samples(scrape(device))
     assert "pyez_junos_pfe_hw_table_used_entries" not in result
     assert value(result, "pyez_junos_xml_missing_fields", collector="pfe_hw_routes", field="output:table-rows") == 1
+
+
+NO_DDOS = """<rpc-reply xmlns:junos="http://xml.juniper.net/junos/21.4R0/junos">
+    <xnm:error xmlns="http://xml.juniper.net/xnm/1.1/xnm" xmlns:xnm="http://xml.juniper.net/xnm/1.1/xnm">
+        <message>
+            the ddos-protection subsystem is not running
+        </message>
+        <reason><daemon>ddos-protection</daemon><process-not-running/></reason>
+    </xnm:error>
+    <cli><banner>{master:0}</banner></cli>
+</rpc-reply>"""
+
+
+def test_ddos_without_the_subsystem_is_no_failure(tmp_path):
+    # An EX4400 answers both commands with this error: no series,
+    # no failed RPC, and the next scrape does not ask again.
+    for name in ("ddos_violations", "ddos_statistics"):
+        (tmp_path / f"{name}.xml").write_text(NO_DDOS)
+    device = make_device(tmp_path, types=["ddos"])
+    for _ in range(2):
+        found = samples(scrape(device))
+        assert "pyez_junos_ddos_violations" not in found
+        assert device.rpc_failed == set()
+        assert device.collector_failed == set()
+    assert device.device.rpc.calls.count("ddos_violations") == 1

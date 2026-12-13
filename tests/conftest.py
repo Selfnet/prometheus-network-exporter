@@ -78,6 +78,16 @@ def load_reply(path: pathlib.Path, strip: bool):
     return reply
 
 
+def only_error(path: pathlib.Path):
+    """The message of a reply that holds a Junos error and no data, else None."""
+    root = etree.parse(str(path)).getroot()
+    children = [child for child in root if isinstance(child.tag, str) and localname(child) not in ("cli", "error")]
+    errors = [child for child in root if isinstance(child.tag, str) and localname(child) == "error"]
+    if children or not errors:
+        return None
+    return " ".join(" ".join("".join(found.find("{*}message").itertext()) for found in errors).split())
+
+
 def only_warning(path: pathlib.Path):
     """The message of a reply that holds a Junos warning and no data, else None."""
     root = etree.parse(str(path)).getroot()
@@ -96,9 +106,15 @@ class FakeRpc:
         self.calls = []
 
     def __getattr__(self, name):
-        rpc = name.replace("-", "_")
+        # FakeDevice.execute runs a <command> through here as "_execute_cli".
+        via_execute = name == "_execute_cli"
+        rpc = "cli" if via_execute else name.replace("-", "_")
 
         def call(**kwargs):
+            if rpc == "cli" and not via_execute and any(key in kwargs for key in RPC_DECORATOR_ARGS):
+                # Like PyEZ: rpc.cli(command, format, normalize) takes no
+                # decorator arguments; Device.execute does.
+                raise TypeError(f"cli() got an unexpected keyword argument: {sorted(kwargs)}")
             # fixture_name ignores interface filters, except for the logical
             # interface collector that queries one interface per call.
             args = {k: v for k, v in kwargs.items() if k not in RPC_DECORATOR_ARGS}
@@ -107,6 +123,10 @@ class FakeRpc:
             path = self.directory / f"{fixture}.xml"
             if not path.exists():
                 raise RpcError()
+            error = only_error(path)
+            if error is not None:
+                # As PyEZ raises an <rpc-error> of severity error.
+                raise RpcError(errs=[{"severity": "error", "message": error}])
             warning = only_warning(path)
             if warning is not None:
                 # Junos answered with nothing but a warning: PyEZ raises it,
@@ -145,6 +165,12 @@ class FakeDevice:
     def close(self):
         self.closed += 1
         self.connected = False
+
+    def execute(self, rpc_cmd, **kwargs):
+        """``Device.execute`` for a ``<command>`` element, as the exporter sends it."""
+        assert rpc_cmd.tag == "command", rpc_cmd.tag
+        call = self.rpc.__getattr__("_execute_cli")
+        return call(command=rpc_cmd.text, format=rpc_cmd.get("format", "xml"), **kwargs)
 
 
 def make_device(

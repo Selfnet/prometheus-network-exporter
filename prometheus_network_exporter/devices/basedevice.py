@@ -77,7 +77,12 @@ class Device:
             )
         if len(pending) > 1:
             # list() waits for all of them; lookup() stores every result.
-            list(_RESOLVER.map(self.lookup, pending))
+            try:
+                list(_RESOLVER.map(self.lookup, pending))
+            except RuntimeError:
+                # The pool is shut down while the exporter exits; lookup()
+                # still resolves each name when the collector asks for it.
+                pass
 
     def register_collectors(self, types: list):
         raise NotImplementedError

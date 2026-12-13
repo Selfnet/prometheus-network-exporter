@@ -32,7 +32,7 @@ def copy(tmp_path, *names):
 def test_parsers():
     assert expires_in("Expires in 900 seconds") == 900
     assert expires_in("") is None
-    assert expires_in("Expired") is None
+    assert expires_in("Expired") == 0
     stamp = datetime.datetime(2026, 1, 5, 9, 0, 0, tzinfo=datetime.timezone.utc).timestamp()
     assert event_timestamp("Mon Jan 05 2026 10:00:00 +0100") == stamp
     assert event_timestamp("yesterday") is None
@@ -164,6 +164,7 @@ def test_pppoe_not_configured_is_no_failure(tmp_path):
     found = samples(scrape(device))
     assert "pyez_junos_pppoe_session_up" not in found
     assert device.rpc_failed == set()
+    assert device.collector_failed == set()
     assert not found.get("pyez_junos_xml_missing_fields")
 
 
@@ -189,3 +190,163 @@ def test_ospf_neighbors_default_instance_only():
     device = make_device(SYNTHETIC, types=["ospf_neighbors"])
     scrape(device)
     assert sorted(device.device.rpc.calls) == ["ospf3_neighbor", "ospf_neighbor"]
+
+
+def cluster(inner: str) -> str:
+    """A chassis cluster reply: the same answer from node0 and node1."""
+    items = "".join(
+        f"<multi-routing-engine-item><re-name>{node}</re-name>{inner.format(node=n)}</multi-routing-engine-item>"
+        for n, node in enumerate(("node0", "node1"))
+    )
+    return (
+        '<rpc-reply xmlns:junos="http://xml.juniper.net/junos/23.4R2/junos">'
+        f"<multi-routing-engine-results>{items}</multi-routing-engine-results>"
+        "<cli><banner>{primary:node0}</banner></cli></rpc-reply>"
+    )
+
+
+def test_flow_of_a_chassis_cluster_per_node(tmp_path):
+    # Each node of an SRX chassis cluster answers in its own
+    # multi-routing-engine-item; without the node label they collided.
+    flow = (
+        '<security-flow-information xmlns="http://xml.juniper.net/junos/23.4R0/junos-flow">'
+        "{0}</security-flow-information>"
+    )
+    (tmp_path / "flow_session_summary.xml").write_text(
+        cluster(
+            flow.format(
+                "<flow-session-information><flow-session-summary-information>"
+                "<active-unicast-sessions>30{node}</active-unicast-sessions><failed-sessions>0</failed-sessions>"
+                "<active-sessions>34{node}</active-sessions><max-sessions>384000</max-sessions>"
+                "</flow-session-summary-information></flow-session-information>"
+            )
+        )
+    )
+    (tmp_path / "flow_statistics.xml").write_text(
+        cluster(
+            flow.format(
+                "<flow-statistics-all><flow-pkt-count-rx>100{node}</flow-pkt-count-rx>"
+                "<flow-frag-count-fwd>4{node}</flow-frag-count-fwd></flow-statistics-all>"
+            )
+        )
+    )
+    (tmp_path / "security_monitoring.xml").write_text(
+        cluster(
+            "<performance-summary-information><performance-summary-statistics>"
+            "<fpc-number>0</fpc-number><pic-number>0</pic-number>"
+            "<spu-cpu-utilization>{node}</spu-cpu-utilization><spu-memory-utilization>59</spu-memory-utilization>"
+            "<spu-current-flow-session>405</spu-current-flow-session>"
+            "<spu-max-flow-session>384000</spu-max-flow-session>"
+            "</performance-summary-statistics></performance-summary-information>"
+        )
+    )
+    found = samples(scrape(make_device(tmp_path, types=["flow"])))
+    assert value(found, "pyez_junos_flow_sessions_active", node="node0") == 340
+    assert value(found, "pyez_junos_flow_sessions_active", node="node1") == 341
+    assert value(found, "pyez_junos_flow_fragments_total", node="node1", counter="fwd") == 41
+    assert value(found, "pyez_junos_spu_cpu_ratio", node="node1", fpc="0", pic="0") == 0.01
+    assert not found.get("pyez_junos_xml_missing_fields")
+
+
+def test_dynamic_tunnel_without_remote_gateway_is_no_gap(tmp_path):
+    # A dynamic tunnel waiting for a peer lists sa-remote-gateway empty.
+    copy(tmp_path, "ike_sa", "ipsec_sa")
+    inactive = (SYNTHETIC / "ipsec_inactive.xml").read_text()
+    remote = inactive.split("<sa-remote-gateway>", 1)[1].split("</sa-remote-gateway>", 1)[0]
+    (tmp_path / "ipsec_inactive.xml").write_text(
+        inactive.replace(f"<sa-remote-gateway>{remote}</sa-remote-gateway>", "<sa-remote-gateway></sa-remote-gateway>")
+    )
+    found = samples(scrape(make_device(tmp_path, types=["ipsec"])))
+    assert value(found, "pyez_junos_ipsec_tunnel_info", vpn="example-spoke-b")
+    labels = [labels for labels, _ in found["pyez_junos_ipsec_tunnel_info"] if labels["vpn"] == "example-spoke-b"]
+    assert labels[0]["remote_gateway"] == ""
+    assert not [
+        labels for labels, v in found.get("pyez_junos_xml_missing_fields", []) if labels["field"] == "sa-remote-gateway"
+    ]
+
+
+def gaps(found):
+    return {labels["field"] for labels, v in found.get("pyez_junos_xml_missing_fields", []) if v}
+
+
+@pytest.mark.parametrize("old_lifetime", ["Expires in 40 seconds", "Expired"])
+def test_rekey_keeps_the_newest_sa_per_direction(tmp_path, old_lifetime):
+    # During a rekey the replaced SA pair stays listed next to the new one,
+    # first with a few seconds left, then as "Expired".
+    copy(tmp_path, "ike_sa", "ipsec_inactive")
+    reply = (SYNTHETIC / "ipsec_sa.xml").read_text()
+    first = reply.index("<ipsec-security-associations>")
+    last = reply.index("</ipsec-security-associations-block>")
+    new_pair = reply[first:last]
+    old_pair = new_pair.replace("Expires in 3000 seconds", old_lifetime).replace(
+        "<sa-encryption-algorithm>(null)", "<sa-encryption-algorithm>aes-256-cbc"
+    )
+    (tmp_path / "ipsec_sa.xml").write_text(reply[:first] + old_pair + new_pair + reply[last:])
+    found = samples(scrape(make_device(tmp_path, types=["ipsec"])))
+    for direction in ("inbound", "outbound"):
+        lifetimes = [
+            v
+            for labels, v in found["pyez_junos_ipsec_sa_lifetime_remaining_seconds"]
+            if labels["vpn"] == "example-spoke-a" and labels["direction"] == direction
+        ]
+        assert lifetimes == [3000]
+    encryption = {
+        labels["encryption"] for labels, _ in found["pyez_junos_ipsec_sa_info"] if labels["vpn"] == "example-spoke-a"
+    }
+    assert encryption == {"null"}
+    assert gaps(found) == set()
+
+
+HALF_OPEN = """
+        <ike-security-associations-block>
+            <ike-sa-remote-address>203.0.113.99</ike-sa-remote-address>
+            <ike-sa-index>2001</ike-sa-index>
+            <ike-gw-name></ike-gw-name>
+            <ike-security-associations>
+                <ike-sa-role>responder</ike-sa-role>
+                <ike-sa-state>DOWN</ike-sa-state>
+                <ike-sa-exchange-type>IKEv2</ike-sa-exchange-type>
+                <ike-sa-authentication-method>Unknown</ike-sa-authentication-method>
+                <ike-sa-remote-address>203.0.113.99</ike-sa-remote-address>
+                <ike-sa-remote-port>50000</ike-sa-remote-port>
+                <ike-sa-local-address></ike-sa-local-address>
+                <ike-sa-local-port>500</ike-sa-local-port>
+                <ike-sa-lifetime></ike-sa-lifetime>
+                <ike-sa-traffic-statistics>
+                    <ike-sa-input-bytes>500</ike-sa-input-bytes>
+                    <ike-sa-output-bytes>40</ike-sa-output-bytes>
+                    <ike-sa-input-packets>1</ike-sa-input-packets>
+                    <ike-sa-output-packets>1</ike-sa-output-packets>
+                </ike-sa-traffic-statistics>
+            </ike-security-associations>
+        </ike-security-associations-block>"""
+
+
+def test_half_open_ike_sa_of_an_unknown_peer_is_skipped(tmp_path):
+    # A peer that is no configured gateway opened an IKE exchange: Junos
+    # lists a responder SA with an empty gateway name and no lifetime.
+    copy(tmp_path, "ipsec_sa", "ipsec_inactive")
+    reply = (SYNTHETIC / "ike_sa.xml").read_text()
+    at = reply.index("<ike-security-associations-block>")
+    (tmp_path / "ike_sa.xml").write_text(reply[:at] + HALF_OPEN.strip() + "\n        " + reply[at:])
+    found = samples(scrape(make_device(tmp_path, types=["ipsec"])))
+    assert {labels["gateway"] for labels, _ in found["pyez_junos_ike_sa_up"]} == {"example-spoke-a", "example-spoke-b"}
+    assert gaps(found) == set()
+
+
+def test_ike_gateway_listed_twice_keeps_the_newest_sa(tmp_path):
+    # While the IKE SA is rekeyed the gateway can appear in two blocks.
+    copy(tmp_path, "ipsec_sa", "ipsec_inactive")
+    reply = (SYNTHETIC / "ike_sa.xml").read_text()
+    start = reply.index("<ike-security-associations-block>")
+    end = reply.index("</ike-security-associations-block>") + len("</ike-security-associations-block>")
+    old = (
+        reply[start:end]
+        .replace("Expires in 900 seconds", "Expires in 5 seconds")
+        .replace("<ike-sa-input-packets>150", "<ike-sa-input-packets>7")
+    )
+    (tmp_path / "ike_sa.xml").write_text(reply[:end] + "\n        " + old + reply[end:])
+    found = samples(scrape(make_device(tmp_path, types=["ipsec"])))
+    assert value(found, "pyez_junos_ike_sa_lifetime_remaining_seconds", gateway="example-spoke-a") == 900
+    assert value(found, "pyez_junos_ike_sa_packets_total", gateway="example-spoke-a", direction="in") == 150
+    assert gaps(found) == set()
