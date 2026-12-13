@@ -88,3 +88,20 @@ def test_clearing_dns_cache_refreshes_names_without_resolving_missing_addresses(
     assert device.cache_info == {"entries": 0}
     assert device.lookup("192.0.2.1") == "new.example.net"
     assert resolve.call_count == 2
+
+
+def test_prefetch_after_the_resolver_pool_shut_down(monkeypatch):
+    # While the exporter exits, Python shuts the pool down under running
+    # scrapes; the collector must keep its names, not fail.
+    from concurrent.futures import ThreadPoolExecutor
+
+    from prometheus_network_exporter.devices import basedevice
+
+    pool = ThreadPoolExecutor(max_workers=1)
+    pool.shutdown()
+    monkeypatch.setattr(basedevice, "_RESOLVER", pool)
+    monkeypatch.setattr(Device, "_resolve", staticmethod(lambda ip: f"name-of-{ip}"))
+    device = make_device(SYNTHETIC, types=[])
+    del device.lookup
+    device.prefetch(["192.0.2.1", "192.0.2.2"])
+    assert device.lookup("192.0.2.1") == "name-of-192.0.2.1"

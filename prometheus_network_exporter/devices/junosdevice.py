@@ -5,6 +5,7 @@ Juniper device: opens a NETCONF session per scrape and runs the collectors.
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
 from typing import Any, Dict, Optional, Set, Tuple
@@ -17,6 +18,7 @@ from jnpr.junos.exception import (
     RpcError,
     RpcTimeoutError,
 )
+from lxml.builder import E
 from ncclient.operations.errors import TimeoutExpiredError
 from ncclient.transport.errors import AuthenticationError, TransportError
 from prometheus_client import CollectorRegistry, generate_latest
@@ -106,13 +108,14 @@ from prometheus_network_exporter.collectors.junos.system import (
     UptimeCollector,
 )
 from prometheus_network_exporter.collectors.junos.rpcs import (
+    CLI_RPC,
     OSPF_PROTOCOLS,
     RPCS,
     fixture_name,
 )
 from prometheus_network_exporter.collectors.junos.status import StatusCollector
 from prometheus_network_exporter.collectors.junos.transceivers import TransceiverCollector
-from prometheus_network_exporter.collectors.junos.xmlutil import SchemaWatch
+from prometheus_network_exporter.collectors.junos.xmlutil import RPC_DECORATOR_ARGS, SchemaWatch
 from prometheus_network_exporter.devices import basedevice
 from prometheus_network_exporter.views.junos.bgp import BGPNeighborTable
 from prometheus_network_exporter.views.junos.environment import (
@@ -130,6 +133,9 @@ from prometheus_network_exporter.views.junos.ospf import (
 from ..config.junos import OSPFType
 
 LOGGER = logging.getLogger("network_exporter")
+# Junos words a missing daemon "subsystem is not running" in errors and
+# "subsystem not running" in warnings.
+NOT_RUNNING = re.compile(r"subsystem (is )?not running", re.I)
 
 DEFAULT_ROUTE_TABLES = ("inet.0", "inet6.0")
 DEFAULT_YOUNG_ROUTE_SECONDS = 300
@@ -309,8 +315,9 @@ class JuniperNetworkDevice(basedevice.Device):
         self.sessions_lost = 0
         # PyEZ can mark a kept session disconnected before the next scrape.
         self._session_kept = False
-        # RPC name -> monotonic time until which it is not asked again.
-        self._rpc_denied: Dict[str, float] = {}
+        # RPC name -> (monotonic time until which it is not asked again,
+        # whether it counts as failed meanwhile).
+        self._rpc_denied: Dict[str, Tuple[float, bool]] = {}
         super(JuniperNetworkDevice, self).__init__(hostname, device, **kwargs)
         self.optics_cache = OpticsCache(self.options.get("optics_interval_seconds", 300))
         pattern = self.options.get("include_description")
@@ -507,15 +514,17 @@ class JuniperNetworkDevice(basedevice.Device):
         if key in self._rpc_cache:
             return self._rpc_cache[key]
         name = fixture_name(rpc, args)
-        denied_until = self._rpc_denied.get(name)
-        if denied_until is not None and denied_until > time.monotonic():
-            # Rejected a moment ago; still reported as failed, not asked.
-            self.rpc_failed.add(name)
+        denied = self._rpc_denied.get(name)
+        if denied is not None and denied[0] > time.monotonic():
+            # Rejected a moment ago: not asked, still reported as failed
+            # unless the device simply does not run that subsystem.
+            if denied[1]:
+                self.rpc_failed.add(name)
             self._rpc_cache[key] = None
             return None
         started = time.monotonic()
         try:
-            reply = getattr(self.device.rpc, rpc)(**args)
+            reply = self._call(rpc, args)
         except RpcTimeoutError:
             # RpcTimeoutError is an RpcError, but the device did not answer
             # at all: abort the scrape instead of waiting for every RPC.
@@ -523,21 +532,39 @@ class JuniperNetworkDevice(basedevice.Device):
             self.rpc_durations[name] = time.monotonic() - started
             raise
         except RpcError as error:
+            # Junos answers a command for a daemon the device does not run
+            # with an error, e.g. "the ddos-protection subsystem is not
+            # running" on an EX4400: nothing to report, nothing failed.
+            failed = not NOT_RUNNING.search(getattr(error, "message", None) or "")
             LOGGER.info(
-                "%s :: %s failed, not asked again for %ds: %s",
+                "%s :: %s %s, not asked again for %ds: %s",
                 self.hostname,
                 name,
+                "failed" if failed else "has no subsystem",
                 self.rpc_retry_seconds,
                 error,
             )
-            self.rpc_failed.add(name)
-            self._rpc_denied[name] = time.monotonic() + self.rpc_retry_seconds
+            if failed:
+                self.rpc_failed.add(name)
+            self._rpc_denied[name] = (time.monotonic() + self.rpc_retry_seconds, failed)
             reply = None
         else:
             self._rpc_denied.pop(name, None)
         self.rpc_durations[name] = time.monotonic() - started
         self._rpc_cache[key] = reply
         return reply
+
+    def _call(self, rpc: str, args: dict):
+        options = {key: value for key, value in args.items() if key in RPC_DECORATOR_ARGS}
+        if rpc != CLI_RPC or not options:
+            return getattr(self.device.rpc, rpc)(**args)
+        # rpc.cli() takes only command, format and normalize, so
+        # ignore_warning and the other decorator arguments go through
+        # Device.execute with the <command> element rpc.cli() would build.
+        command = E("command", args["command"])
+        if args.get("format", "xml").lower() in ("text", "json"):
+            command.attrib["format"] = args["format"]
+        return self.device.execute(command, **options)
 
     def _count_exception(self, exception):
         if self.exception_counter is None:
