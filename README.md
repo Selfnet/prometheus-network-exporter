@@ -372,8 +372,11 @@ or `Failed`. An empty or missing status is `unknown`; an unreported component
 produces no sample. `Absent` describes an unpopulated component, not whether the
 installation meets its redundancy requirements.
 
-The existing 0/1 status metrics remain unchanged. The additional metric uses the
-same environment reply, without an extra RPC or Prometheus scrape job.
+On SRX chassis clusters, `pyez_junos_device_environment_info`, the 0/1 fan,
+power and temperature status metrics and `pyez_junos_device_temp_celsius`
+include the `node` label from `re-name` (e.g. `node0` or `node1`). The component
+alerts track each node separately. Standalone devices keep their existing
+labels. All components come from one `show chassis environment` reply.
 
 The alert `JunosComponentNotOk` fires when a component reports anything other
 than `OK`, `Absent` or `Present` for 10 minutes, so `Testing` during boot stays
