@@ -1,0 +1,6 @@
+<rpc-reply xmlns:junos="http://xml.juniper.net/junos/23.4R0/junos">
+    <output>
+42 clients, (1 init, 38 bound, 0 selecting, 1 requesting, 2 renewing, 0 releasing)
+</output>
+    <cli><banner></banner></cli>
+</rpc-reply>

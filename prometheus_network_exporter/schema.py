@@ -60,6 +60,7 @@ class Configuration(object):
                         "ipsec",
                         "flow",
                         "pppoe",
+                        "dhcp_server",
                         "ospf_neighbors",
                     ],
                     # Junos only: route tables to dump, prefixes to watch and
