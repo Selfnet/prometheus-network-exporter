@@ -31,6 +31,7 @@ from prometheus_network_exporter.collectors.junos.bgp_neighbor import (
 from prometheus_network_exporter.collectors.junos.bgp_overview import (
     BGPOverviewCollector,
 )
+from prometheus_network_exporter.collectors.junos.dhcp import DHCPServerCollector
 from prometheus_network_exporter.collectors.junos.environment import (
     EnvironmentCollector,
 )
@@ -204,6 +205,7 @@ SIMPLE_COLLECTORS = {
     "ipsec": (IPsecCollector,),
     "flow": (FlowCollector,),
     "pppoe": (PPPoECollector,),
+    "dhcp_server": (DHCPServerCollector,),
 }
 
 

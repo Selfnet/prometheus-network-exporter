@@ -93,6 +93,15 @@ RPCS: Dict[str, Tuple[str, dict]] = {
     "security_monitoring": cli("show security monitoring"),
     "pppoe_interfaces": cli("show pppoe interfaces extensive", ignore_warning=NOT_RUNNING_WARNING),
     "pppoe_statistics": cli("show pppoe statistics", ignore_warning=NOT_RUNNING_WARNING),
+    # Text: Juniper documents this summary line, but no XML schema for it.
+    "dhcp_server_summary": (
+        CLI_RPC,
+        {
+            "command": "show dhcp server binding summary",
+            "format": "text",
+            "ignore_warning": NOT_RUNNING_WARNING,
+        },
+    ),
 }
 for _protocol in OSPF_PROTOCOLS:
     RPCS[f"{_protocol}_neighbor"] = (

@@ -54,6 +54,7 @@ CONTROL_PLANE_TYPES = (
     "ipsec",
     "flow",
     "pppoe",
+    "dhcp_server",
 )
 ALL_TYPES = ROUTING_TYPES + CONTROL_PLANE_TYPES
 ROUTING_OPTIONS = {
