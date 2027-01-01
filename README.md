@@ -260,6 +260,7 @@ single device it is empty.
 | `ipsec` | `ike_sa_up{gateway,remote_address}`, `ike_sa_lifetime_remaining_seconds`, `ike_sa_{packets,bytes}_total{direction}`, `ike_sa_info{nat_traversal,...}`, `ipsec_tunnel_up{vpn,interface}`, `ipsec_tunnel_info`, `ipsec_tunnel_{negotiations,deletions}_total`, `ipsec_tunnel_last_event_{info,timestamp_seconds,repeats}`, `ipsec_sa_lifetime_remaining_seconds`, `ipsec_sa_info{encryption,...}`, `ipsec_esp_{bytes,packets}_total{direction}`, `ipsec_errors_total{counter}` | `show security ike security-associations detail`, `show security ipsec security-associations detail`, `inactive-tunnels detail`, `statistics index <n>` per tunnel that is up |
 | `flow` | `flow_sessions_active{node}`, `flow_sessions_max`, `flow_sessions{kind}`, `flow_sessions_failed_total`, `flow_packets_total{counter}`, `flow_fragments_total{counter}`, `spu_cpu_ratio{node,fpc,pic}`, `spu_memory_ratio`, `spu_flow_sessions`, `spu_flow_sessions_max` | `show security flow session summary`, `flow statistics`, `show security monitoring` |
 | `pppoe` | `pppoe_session_up`, `pppoe_session_uptime_seconds`, `pppoe_session_info{ac_name,...}`, `pppoe_active_sessions`, `pppoe_packets_total{packet,direction}`, `pppoe_errors_total{counter}` | `show pppoe interfaces extensive`, `show pppoe statistics` |
+| `dhcp_server` | `dhcp_server_clients{node,state}`; `state="bound"` are the active DHCPv4 leases | `show dhcp server binding summary`, no routing instance given |
 | `ospf_neighbors` | `ospf_neighbor_*` and `ospf3_neighbor_*` as with `ospf_details`, without database, routes and statistics | `show ospf neighbor extensive` per instance in `ospf_instances` |
 
 The `optics` type now also exports `interface_optics_alarm{interface,alarm}`
@@ -372,8 +373,11 @@ or `Failed`. An empty or missing status is `unknown`; an unreported component
 produces no sample. `Absent` describes an unpopulated component, not whether the
 installation meets its redundancy requirements.
 
-The existing 0/1 status metrics remain unchanged. The additional metric uses the
-same environment reply, without an extra RPC or Prometheus scrape job.
+On SRX chassis clusters, `pyez_junos_device_environment_info`, the 0/1 fan,
+power and temperature status metrics and `pyez_junos_device_temp_celsius`
+include the `node` label from `re-name` (e.g. `node0` or `node1`). The component
+alerts track each node separately. Standalone devices keep their existing
+labels. All components come from one `show chassis environment` reply.
 
 The alert `JunosComponentNotOk` fires when a component reports anything other
 than `OK`, `Absent` or `Present` for 10 minutes, so `Testing` during boot stays

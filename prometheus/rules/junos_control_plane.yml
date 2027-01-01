@@ -108,11 +108,11 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "{{ $labels.sensorname }} on {{ $labels.instance }} is not OK"
+          summary: "{{ $labels.sensorname }} on {{ $labels.instance }}{{ with $labels.node }} ({{ . }}){{ end }} is not OK"
           description: >-
             Current state: {{ with printf
-            "pyez_junos_device_environment_info{job=%q,instance=%q,component_class=%q,sensorname=%q,status!~\"OK|Absent|Present\"}"
-            $labels.job $labels.instance $labels.component_class $labels.sensorname
+            "pyez_junos_device_environment_info{job=%q,instance=%q,node=%q,component_class=%q,sensorname=%q,status!~\"OK|Absent|Present\"}"
+            $labels.job $labels.instance $labels.node $labels.component_class $labels.sensorname
             | query }}{{ . | first | label "status" }}{{ else }}unknown{{ end }}.
 
       - alert: JunosStorageFull
@@ -168,19 +168,19 @@ groups:
           max without (status) (
             pyez_junos_device_environment_info{status=~"Absent|Present"}
           )
-          and on (instance, job, component_class, sensorname)
+          and on (instance, job, node, component_class, sensorname)
             max_over_time(junos:environment_component_ok:max1h[30d])
-          unless on (instance, job, component_class, sensorname)
+          unless on (instance, job, node, component_class, sensorname)
             pyez_junos_device_environment_info{status="OK"}
         for: 10m
         labels:
           severity: warning
         annotations:
-          summary: "{{ $labels.sensorname }} on {{ $labels.instance }} is no longer OK"
+          summary: "{{ $labels.sensorname }} on {{ $labels.instance }}{{ with $labels.node }} ({{ . }}){{ end }} is no longer OK"
           description: >-
             Current state: {{ with printf
-            "pyez_junos_device_environment_info{job=%q,instance=%q,component_class=%q,sensorname=%q,status=~\"Absent|Present\"}"
-            $labels.job $labels.instance $labels.component_class $labels.sensorname
+            "pyez_junos_device_environment_info{job=%q,instance=%q,node=%q,component_class=%q,sensorname=%q,status=~\"Absent|Present\"}"
+            $labels.job $labels.instance $labels.node $labels.component_class $labels.sensorname
             | query }}{{ . | first | label "status" }}{{ else }}unknown{{ end }}.
             It reported OK within the last 30 days; check its power feed and seat.
 

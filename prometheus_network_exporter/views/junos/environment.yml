@@ -37,7 +37,7 @@ SoftwareView:
 EnvironmentTable:
   rpc: get-environment-information
   args:
-  item: environment-item
+  item: .//environment-item
   key: name
   view: EnvironmentView
 

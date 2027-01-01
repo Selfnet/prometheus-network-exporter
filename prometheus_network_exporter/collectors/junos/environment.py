@@ -5,6 +5,7 @@ from prometheus_client.core import InfoMetricFamily
 from importlib.resources import read_text
 
 from ...config.configuration import Metric, MetricConfiguration
+from ...config.functions.junos import sensor_labels
 from ...config.junos import JunosMetricConfiguration
 from ...devices import junosdevice
 from .. import junos
@@ -60,11 +61,11 @@ class EnvironmentCollector(Collector):
         metric = InfoMetricFamily(
             f"{self.base_name}_environment",
             "Reported component state; unknown means no status was supplied",
-            labels=["component_class", "sensorname"],
+            labels=["component_class"],
         )
         for component_class in self.component_classes:
-            for name, values in (environment.get(component_class) or {}).items():
+            for key, values in (environment.get(component_class) or {}).items():
                 status = values.get("status")
                 status = str(status).strip() if status is not None else ""
-                metric.add_metric([component_class, name], {"status": status or "unknown"})
+                metric.add_metric([component_class], {**sensor_labels(key), "status": status or "unknown"})
         return metric

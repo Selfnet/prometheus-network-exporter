@@ -11,7 +11,7 @@ from prometheus_network_exporter.collectors import junos
 from prometheus_network_exporter.collectors.junos.environment import EnvironmentCollector
 from prometheus_network_exporter.collectors.junos.igmp import IGMPCollector
 
-from .conftest import make_device, samples, scrape, value
+from .conftest import SYNTHETIC, make_device, samples, scrape, value
 
 IGMP_CONFIG = """
 IGMP_NETWORKS:
@@ -159,6 +159,7 @@ def test_environment_reads_real_pyez_tables(tmp_path, strip, software):
           <temperature junos:celsius="41">41 degrees C</temperature></environment-item>
         <environment-item><name>Fan 1</name><class>Fans</class><status>Failed</status></environment-item>
         <environment-item><name>PSU 0</name><class>Power</class><status>OK</status></environment-item>
+        <environment-item><name>Unclassified</name><temperature junos:celsius="42"/></environment-item>
         <environment-item><name>Other</name><class>Other</class><status>OK</status></environment-item>
       </environment-information>""")
     dev = make_device(tmp_path, types=["environment"], strip=strip)
@@ -175,7 +176,57 @@ def test_environment_reads_real_pyez_tables(tmp_path, strip, software):
         for labels, _ in found["pyez_junos_device_environment_info"]
     }
     assert states == {("Temp", "CPU"): "OK", ("Fans", "Fan 1"): "Failed", ("Power", "PSU 0"): "OK"}
+    assert all("node" not in labels for labels, _ in found["pyez_junos_device_environment_info"])
+    assert dev.device.rpc.calls == ["probe", "route_engine", "get_environment_information"]
     assert not found.get("pyez_junos_collector_failed")
+
+
+def test_environment_of_a_chassis_cluster(tmp_path):
+    (tmp_path / "probe.xml").write_text(STANDALONE_SOFTWARE)
+    (tmp_path / "route_engine.xml").write_text((SYNTHETIC / "route_engine.xml").read_text())
+
+    def node(name, power_status, cpu):
+        fans = "".join(
+            f"<environment-item><name>Fan {i}</name><class>Fans</class><status>OK</status></environment-item>"
+            for i in range(4)
+        )
+        return f"""
+          <multi-routing-engine-item><re-name>{name}</re-name>
+            <environment-information xmlns="urn:chassis">
+              {fans}
+              <environment-item><name>Power Supply 0</name><class>Power</class>
+                <status>{power_status}</status></environment-item>
+              <environment-item><name>Power Supply 1</name><class>Power</class><status>OK</status></environment-item>
+              <environment-item><name>Routing Engine</name><class>Temp</class><status>OK</status>
+                <temperature junos:celsius="38">38 degrees C</temperature></environment-item>
+              <environment-item><name>CPU</name><status>OK</status>
+                <temperature junos:celsius="{cpu}">{cpu} degrees C</temperature></environment-item>
+            </environment-information>
+          </multi-routing-engine-item>"""
+
+    (tmp_path / "get_environment_information.xml").write_text(
+        '<rpc-reply xmlns:junos="urn:junos"><multi-routing-engine-results>'
+        + node("node1", "Failed", 52)
+        + node("node0", "OK", 41)
+        + "</multi-routing-engine-results></rpc-reply>"
+    )
+    dev = make_device(tmp_path, types=["environment"], strip=False)
+    found = samples(scrape(dev))
+    assert dev.device.rpc.calls == ["probe", "route_engine", "get_environment_information"]
+    assert not found.get("pyez_junos_collector_failed")
+    info = "pyez_junos_device_environment_info"
+    assert len(found[info]) == 16
+    for name, status, cpu in (("node0", "OK", 41), ("node1", "Failed", 52)):
+        for i in range(4):
+            assert value(found, info, node=name, component_class="Fans", sensorname=f"Fan {i}", status="OK") == 1
+            assert value(found, "pyez_junos_device_fan_status", node=name, sensorname=f"Fan {i}") == 1
+        for sensor, state in (("Power Supply 0", status), ("Power Supply 1", "OK")):
+            assert value(found, info, node=name, component_class="Power", sensorname=sensor, status=state) == 1
+            assert value(found, "pyez_junos_device_power_status", node=name, sensorname=sensor) == int(state == "OK")
+        for sensor, temp in (("Routing Engine", 38), ("CPU", cpu)):
+            assert value(found, info, node=name, component_class="Temp", sensorname=sensor, status="OK") == 1
+            assert value(found, "pyez_junos_device_temp_status", node=name, sensorname=sensor) == 1
+            assert value(found, "pyez_junos_device_temp_celsius", node=name, sensorname=sensor) == temp
 
 
 def environment(**classes):

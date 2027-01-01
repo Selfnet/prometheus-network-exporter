@@ -60,28 +60,33 @@ def floatify(string: Union[str, float]) -> float:
 # The complex Functions
 
 
-def fan_power_temp_status(prometheus: MetricConfiguration, data: dict):
-    prometheus.labels = [LabelConfiguration(config={"label": "sensorname", "key": "sensorname"})]
+def sensor_labels(key: str | tuple[str, str]) -> dict[str, str]:
+    """Keep the original single-device labels when Junos reports no node."""
+    if isinstance(key, tuple):
+        node, name = key
+        return {"node": node, "sensorname": name}
+    return {"sensorname": key}
+
+
+def _sensor_metric(prometheus: MetricConfiguration, data: dict, value):
+    sensors = [(sensor_labels(key), fields) for key, fields in data.items()]
+    names = ["node", "sensorname"] if any("node" in labels for labels, _ in sensors) else ["sensorname"]
+    prometheus.labels = [LabelConfiguration(config={"label": name, "key": name}) for name in names]
     prometheus.metric = prometheus.build_metric()
-    data_list = create_list_from_dict(data, "sensorname")
-    for data_part in data_list:
+    for labels, fields in sensors:
         prometheus.metric.add_metric(
-            labels=[label.get_label(data_part) for label in prometheus.labels],
-            value=is_ok(data_part.get("status")),
+            labels=[label.get_label(labels) for label in prometheus.labels],
+            value=value(fields),
         )
     return prometheus.metric
+
+
+def fan_power_temp_status(prometheus: MetricConfiguration, data: dict):
+    return _sensor_metric(prometheus, data, lambda fields: is_ok(fields.get("status")))
 
 
 def temp_celsius(prometheus: MetricConfiguration, data: dict):
-    prometheus.labels = [LabelConfiguration(config={"label": "sensorname", "key": "sensorname"})]
-    prometheus.metric = prometheus.build_metric()
-    data_list = create_list_from_dict(data, "sensorname")
-    for data_part in data_list:
-        prometheus.metric.add_metric(
-            labels=[label.get_label(data_part) for label in prometheus.labels],
-            value=data_part.get("temperature") or float("-inf"),
-        )
-    return prometheus.metric
+    return _sensor_metric(prometheus, data, lambda fields: fields.get("temperature") or float("-inf"))
 
 
 def reboot(prometheus: MetricConfiguration, data: dict):

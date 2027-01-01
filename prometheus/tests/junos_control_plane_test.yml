@@ -234,6 +234,45 @@ tests:
               summary: "PSU 0 on d is not OK"
               description: "Current state: Failed."
 
+  # A healthy supply on node0 must not mask a lost feed on node1. The
+  # two fans have different faults despite sharing the same name.
+  - interval: 5m
+    input_series:
+      - series: 'pyez_junos_device_environment_info{instance="srx",node="node0",component_class="Power",sensorname="PSU 0",status="OK"}'
+        values: '1x48'
+      - series: 'pyez_junos_device_environment_info{instance="srx",node="node1",component_class="Power",sensorname="PSU 0",status="OK"}'
+        values: '1x36 stale'
+      - series: 'pyez_junos_device_environment_info{instance="srx",node="node1",component_class="Power",sensorname="PSU 0",status="Present"}'
+        values: '_x37 1x11'
+      # Only node0 ever reported PSU 1 as OK. Its history does not apply to node1.
+      - series: 'pyez_junos_device_environment_info{instance="srx",node="node0",component_class="Power",sensorname="PSU 1",status="OK"}'
+        values: '1x36 stale'
+      - series: 'pyez_junos_device_environment_info{instance="srx",node="node1",component_class="Power",sensorname="PSU 1",status="Absent"}'
+        values: '1x48'
+      - series: 'pyez_junos_device_environment_info{instance="srx",node="node0",component_class="Fans",sensorname="Fan 0",status="Failed"}'
+        values: '1x48'
+      - series: 'pyez_junos_device_environment_info{instance="srx",node="node1",component_class="Fans",sensorname="Fan 0",status="Check"}'
+        values: '1x48'
+    alert_rule_test:
+      - eval_time: 3h20m
+        alertname: JunosComponentDegraded
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: srx, node: node1, component_class: Power, sensorname: PSU 0}
+            exp_annotations:
+              summary: "PSU 0 on srx (node1) is no longer OK"
+              description: "Current state: Present. It reported OK within the last 30 days; check its power feed and seat."
+      - eval_time: 3h20m
+        alertname: JunosComponentNotOk
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: srx, node: node0, component_class: Fans, sensorname: Fan 0}
+            exp_annotations:
+              summary: "Fan 0 on srx (node0) is not OK"
+              description: "Current state: Failed."
+          - exp_labels: {severity: warning, instance: srx, node: node1, component_class: Fans, sensorname: Fan 0}
+            exp_annotations:
+              summary: "Fan 0 on srx (node1) is not OK"
+              description: "Current state: Check."
+
   # A power supply that was OK and then loses its feed (Present) fires; a
   # placeholder that was never OK, as on the EX4100-F-12P, does not; a
   # failed one is JunosComponentNotOk; a cord plugged back in resolves.
