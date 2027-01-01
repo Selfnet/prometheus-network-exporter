@@ -31,6 +31,7 @@ from prometheus_network_exporter.collectors.junos.bgp_neighbor import (
 from prometheus_network_exporter.collectors.junos.bgp_overview import (
     BGPOverviewCollector,
 )
+from prometheus_network_exporter.collectors.junos.dhcp import DHCPServerCollector
 from prometheus_network_exporter.collectors.junos.environment import (
     EnvironmentCollector,
 )
@@ -115,7 +116,7 @@ from prometheus_network_exporter.collectors.junos.rpcs import (
 )
 from prometheus_network_exporter.collectors.junos.status import StatusCollector
 from prometheus_network_exporter.collectors.junos.transceivers import TransceiverCollector
-from prometheus_network_exporter.collectors.junos.xmlutil import RPC_DECORATOR_ARGS, SchemaWatch
+from prometheus_network_exporter.collectors.junos.xmlutil import RPC_DECORATOR_ARGS, SchemaWatch, find, re_name, text
 from prometheus_network_exporter.devices import basedevice
 from prometheus_network_exporter.views.junos.bgp import BGPNeighborTable
 from prometheus_network_exporter.views.junos.environment import (
@@ -204,6 +205,7 @@ SIMPLE_COLLECTORS = {
     "ipsec": (IPsecCollector,),
     "flow": (FlowCollector,),
     "pppoe": (PPPoECollector,),
+    "dhcp_server": (DHCPServerCollector,),
 }
 
 
@@ -610,7 +612,17 @@ class JuniperNetworkDevice(basedevice.Device):
         rengine_dict = {
             available_key: dict(v) for k, v in rengine.items() for available_key in k if available_key is not None
         }
-        temperatures = EnvironmentTable(self.device).get()
+        components: dict[str, dict] = {"Temp": {}, "Fans": {}, "Power": {}}
+        for item in EnvironmentTable(self.device).get():
+            node = re_name(item.xml)
+            name = text(item.xml, "name")
+            fields = dict(item.items())
+            # SRX clusters omit the class on the CPU temperature sensor.
+            if node and not fields["class"] and find(item.xml, "temperature") is not None:
+                fields["class"] = "Temp"
+            if name and fields["class"] in components:
+                key = (node, name) if node else name
+                components[fields["class"]][key] = fields
         return {
             **(
                 {
@@ -622,10 +634,8 @@ class JuniperNetworkDevice(basedevice.Device):
                 if software
                 else {}
             ),
-            **{"re_loads": rengine_dict},
-            **{"Temp": {k: dict(v) for k, v in temperatures.items() if "Temp" == dict(v)["class"]}},
-            **{"Fans": {k: dict(v) for k, v in temperatures.items() if "Fans" == dict(v)["class"]}},
-            **{"Power": {k: dict(v) for k, v in temperatures.items() if "Power" == dict(v)["class"]}},
+            "re_loads": rengine_dict,
+            **components,
         }
 
     def get_igmp(self):
